@@ -318,6 +318,7 @@ button.active,button:active{
  <div class="rotate-hint">Rotate phone sideways (landscape) for the best controller layout</div>
  <header class="topbar">
   <div class="top-left">
+   <span id="playerBadge" class="pill"><span id="playerDot" class="dot"></span><span id="playerText">Player 1</span></span>
    <button type="button" id="roomBtn" class="pill wait"><span class="dot"></span><span id="connText">Connecting...</span></button>
    <button type="button" id="steerToggle" class="btn-mini">Steer: Tilt</button>
   </div>
@@ -327,6 +328,8 @@ button.active,button:active{
    <div class="t-item"><strong id="tScore">0</strong><span>PTS</span></div>
   </div>
   <div class="top-right">
+   <button type="button" class="btn-mini" data-action="horn">HORN</button>
+   <button type="button" id="walkBtn" class="btn-mini" data-action="walk">WALK</button>
    <button type="button" class="btn-mini" data-action="camera">CAM (C)</button>
    <button type="button" class="btn-mini" data-action="time">TIME (T)</button>
    <button type="button" class="btn-mini" data-action="pause">PAUSE</button>
@@ -379,6 +382,10 @@ button.active,button:active{
   <h2>Connect to Game</h2>
   <p>Enter the 4-character room code shown on your laptop screen.</p>
   <input id="roomInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+  <div style="display:flex;gap:8px;justify-content:center">
+   <button type="button" id="pickP1" class="btn-mini" style="flex:1">Player 1</button>
+   <button type="button" id="pickP2" class="btn-mini" style="flex:1">Player 2</button>
+  </div>
   <button type="submit" class="btn-connect">Connect</button>
  </form>
 </div>
@@ -397,6 +404,18 @@ button.active,button:active{
  const byId=id=>document.getElementById(id);
  const params=new URLSearchParams(location.search);
  let roomCode=(params.get('room')||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+ let playerSlot=params.get('player')==='2'?2:1;
+ let bikeColor=playerSlot===2?'#2b88d8':'#ae4031';
+ function updatePlayerBadge(){
+  byId('playerText').textContent='Player '+playerSlot;
+  byId('playerDot').style.background=bikeColor;
+  byId('playerBadge').style.borderColor=bikeColor;
+  byId('pickP1').classList.toggle('active',playerSlot===1);
+  byId('pickP2').classList.toggle('active',playerSlot===2);
+ }
+ updatePlayerBadge();
+ byId('pickP1').addEventListener('click',()=>{playerSlot=1;bikeColor='#ae4031';updatePlayerBadge();});
+ byId('pickP2').addEventListener('click',()=>{playerSlot=2;bikeColor='#2b88d8';updatePlayerBadge();});
 
  // Prevent long-press menus and accidental pinch-zoom gestures.
  document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -640,6 +659,7 @@ button.active,button:active{
   const actions=queuedActions.length?queuedActions.splice(0,queuedActions.length):[];
   return {
    type:'input',
+   player:playerSlot,
    steer:currentSteer(),
    gas:holds.gas,
    brake:holds.brake,
@@ -697,12 +717,15 @@ button.active,button:active{
    if(conn!==c)return;
    reconnectDelay=1500;
    setConnBadge('ok','Connected');
+   try{c.send({type:'hello',player:playerSlot});}catch{}
    startSendLoop();
    sendInputNow();
   });
   c.on('data',msg=>{
    if(!msg||typeof msg!=='object')return;
    if(msg.type==='config'){
+    if(msg.player===1||msg.player===2)playerSlot=msg.player;
+    if(msg.color){bikeColor=msg.color;updatePlayerBadge();}
     if(typeof msg.steerSensitivity==='number')config.steerSensitivity=msg.steerSensitivity;
     if(typeof msg.deadZone==='number')config.deadZone=msg.deadZone;
     if(typeof msg.tiltDeadZoneDeg==='number')config.tiltDeadZoneDeg=msg.tiltDeadZoneDeg;
@@ -712,9 +735,11 @@ button.active,button:active{
      startSendLoop();
     }
    }else if(msg.type==='telemetry'){
+    if(msg.color&&msg.color!==bikeColor){bikeColor=msg.color;updatePlayerBadge();}
     byId('tSpeed').textContent=String(Math.round(msg.speed||0)).padStart(2,'0');
     byId('tNitro').style.width=Math.max(0,Math.min(100,(msg.nitro??1)*100))+'%';
     byId('tScore').textContent=String(msg.score||0);
+    if(byId('walkBtn'))byId('walkBtn').textContent=msg.walking?'BIKE':'WALK';
    }else if(msg.type==='event'){
     triggerVibrate(msg.event);
    }
@@ -780,7 +805,7 @@ button.active,button:active{
   roomCode=code;
   if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
   reconnectDelay=1500;
-  const u=new URL(location.href);u.searchParams.set('room',roomCode);
+  const u=new URL(location.href);u.searchParams.set('room',roomCode);u.searchParams.set('player',String(playerSlot));
   history.replaceState(null,'',u.toString());
   connectRoom();
  });
