@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Palwal Street Ride — Phone Controller</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<style>
+*{
+ box-sizing:border-box;
+ -webkit-tap-highlight-color:transparent;
+ user-select:none;
+ -webkit-user-select:none;
+ -webkit-touch-callout:none;
+}
+html,body{
+ margin:0;
+ padding:0;
+ width:100%;
+ height:100dvh;
+ overflow:hidden;
+ background:#0d1412;
+ color:#fff4d7;
+ font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+ overscroll-behavior:none;
+ touch-action:none;
+}
+button{
+ font:inherit;
+ color:inherit;
+ border:1px solid rgba(255,244,215,0.22);
+ background:rgba(34,47,42,0.58);
+ border-radius:12px;
+ touch-action:none;
+ cursor:pointer;
+ transition:background .08s,transform .06s,border-color .08s;
+}
+button.active,button:active{
+ background:rgba(255,212,121,0.34);
+ border-color:rgba(255,212,121,0.85);
+ transform:scale(0.97);
+}
+.app{
+ display:flex;
+ flex-direction:column;
+ width:100%;
+ height:100dvh;
+ padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ gap:6px;
+ background:radial-gradient(circle at 50% 0%,#1c2c26,#0d1412 72%);
+}
+.topbar{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ min-height:42px;
+ flex:none;
+}
+.top-left,.top-center,.top-right{
+ display:flex;
+ align-items:center;
+ gap:6px;
+}
+.pill{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:5px 9px;
+ border-radius:8px;
+ background:rgba(255,255,255,0.06);
+ border:1px solid rgba(255,255,255,0.14);
+ font:700 11px Consolas,monospace;
+ letter-spacing:.5px;
+ white-space:nowrap;
+}
+.dot{width:8px;height:8px;border-radius:50%;background:#d87760;flex:none}
+.pill.ok{border-color:rgba(104,216,155,0.5)}
+.pill.ok .dot{background:#68d89b;box-shadow:0 0 8px #68d89b}
+.pill.wait .dot{background:#ffd479}
+.telemetry{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ padding:4px 10px;
+ border-radius:8px;
+ background:rgba(0,0,0,0.28);
+ border:1px solid rgba(255,212,121,0.2);
+}
+.t-item{display:flex;align-items:baseline;gap:4px;font:700 11px Consolas,monospace}
+.t-item strong{font-size:16px;color:#ffd479}
+.nitro-wrap{display:flex;align-items:center;gap:5px;font:700 10px Consolas,monospace;color:#8ee4f2}
+.nitro-bar{width:64px;height:8px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden;border:1px solid rgba(142,228,242,0.35)}
+.nitro-fill{height:100%;width:100%;background:linear-gradient(90deg,#52bfd3,#9af1ff);transition:width .12s linear}
+.btn-mini{
+ padding:6px 8px;
+ border-radius:8px;
+ font:700 11px system-ui,sans-serif;
+ background:rgba(34,47,42,0.72);
+ white-space:nowrap;
+}
+.main{
+ flex:1;
+ min-height:0;
+ display:grid;
+ grid-template-columns:1fr 1.35fr;
+ gap:10px;
+}
+.left-zone,.right-zone{
+ display:flex;
+ flex-direction:column;
+ min-height:0;
+ gap:6px;
+}
+.steer-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:6px;
+ flex:none;
+}
+.steer-note{
+ font:600 11px/1.25 system-ui,sans-serif;
+ color:#ffcf87;
+ opacity:.9;
+}
+.steer-buttons{
+ flex:1;
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+ min-height:0;
+}
+.btn-steer{
+ font-size:clamp(28px,5vw,44px);
+ font-weight:900;
+ background:rgba(36,52,46,0.52);
+ display:grid;
+ place-items:center;
+}
+.tilt-panel{
+ flex:1;
+ min-height:0;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ gap:10px;
+ padding:12px;
+ border-radius:14px;
+ background:rgba(26,37,33,0.55);
+ border:1px solid rgba(255,244,215,0.16);
+}
+.tilt-meter{
+ width:100%;
+ max-width:290px;
+ height:26px;
+ border-radius:999px;
+ background:rgba(0,0,0,0.42);
+ border:1px solid rgba(255,212,121,0.3);
+ position:relative;
+ overflow:hidden;
+}
+.tilt-center{
+ position:absolute;
+ left:50%;
+ top:0;
+ bottom:0;
+ width:2px;
+ background:rgba(255,255,255,0.35);
+ transform:translateX(-50%);
+}
+.tilt-thumb{
+ position:absolute;
+ top:3px;
+ bottom:3px;
+ width:20px;
+ border-radius:999px;
+ background:#ffd479;
+ left:50%;
+ transform:translateX(-50%);
+ box-shadow:0 0 10px rgba(255,212,121,0.6);
+}
+.tilt-deg{font:700 12px Consolas,monospace;color:#d6e7df}
+.tilt-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn-accent{
+ background:rgba(255,212,121,0.22);
+ border-color:rgba(255,212,121,0.7);
+ color:#ffe6ad;
+ font-weight:800;
+ padding:8px 14px;
+ border-radius:10px;
+}
+.stunt-small-row{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:6px;
+ flex:none;
+}
+.btn-small{
+ height:36px;
+ font:700 11px/1.1 system-ui,sans-serif;
+ border-radius:9px;
+ background:rgba(36,48,43,0.52);
+}
+.action-mid-row{
+ display:grid;
+ grid-template-columns:1fr 1fr 1.1fr;
+ gap:8px;
+ flex:none;
+}
+.btn-mid{
+ height:54px;
+ font:800 13px system-ui,sans-serif;
+ letter-spacing:.5px;
+ background:rgba(42,58,52,0.58);
+}
+.btn-nitro{
+ border-color:rgba(117,207,222,0.55);
+ color:#9df1ff;
+}
+.btn-nitro.active,.btn-nitro:active{
+ background:rgba(117,207,222,0.36);
+ border-color:#9df1ff;
+}
+.drive-row{
+ flex:1;
+ min-height:0;
+ display:grid;
+ grid-template-columns:1fr 1.35fr;
+ gap:10px;
+}
+.btn-drive{
+ font:900 clamp(18px,3vw,24px) system-ui,sans-serif;
+ letter-spacing:1px;
+}
+.btn-brake{
+ background:rgba(150,52,42,0.44);
+ border-color:rgba(242,118,104,0.5);
+}
+.btn-brake.active,.btn-brake:active{
+ background:rgba(218,74,60,0.52);
+ border-color:#ff9b90;
+}
+.btn-gas{
+ background:rgba(49,122,82,0.46);
+ border-color:rgba(104,216,155,0.55);
+}
+.btn-gas.active,.btn-gas:active{
+ background:rgba(68,176,115,0.56);
+ border-color:#8ff2bc;
+}
+.room-overlay{
+ position:fixed;
+ inset:0;
+ background:rgba(10,16,14,0.9);
+ backdrop-filter:blur(6px);
+ display:grid;
+ place-items:center;
+ padding:16px;
+ z-index:20;
+}
+.room-card{
+ width:min(360px,92vw);
+ background:#1d2824;
+ border:1px solid rgba(255,212,121,0.35);
+ border-top:4px solid #ffd479;
+ border-radius:12px;
+ padding:18px 20px;
+ text-align:center;
+ display:grid;
+ gap:12px;
+}
+.room-card h2{margin:0;font-size:20px;color:#ffd479}
+.room-card p{margin:0;font-size:13px;color:#d6e3dc}
+.room-card input{
+ width:100%;
+ padding:10px 12px;
+ border-radius:8px;
+ border:1px solid rgba(255,212,121,0.4);
+ background:#121916;
+ color:#fff4d7;
+ text-align:center;
+ font:800 22px Consolas,monospace;
+ letter-spacing:6px;
+ text-transform:uppercase;
+ user-select:text;
+ -webkit-user-select:text;
+}
+.room-card .btn-connect{
+ padding:11px;
+ background:#ffd479;
+ color:#1d2824;
+ font-weight:900;
+ border:0;
+ border-radius:8px;
+}
+.rotate-hint{
+ display:none;
+ font:700 11px system-ui,sans-serif;
+ text-align:center;
+ color:#ffd479;
+ background:rgba(255,212,121,0.12);
+ border:1px solid rgba(255,212,121,0.3);
+ border-radius:6px;
+ padding:4px 8px;
+}
+@media(orientation:portrait){
+ .rotate-hint{display:block}
+ .main{grid-template-columns:1fr;grid-template-rows:1fr 1.25fr}
+ .topbar{flex-wrap:wrap}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <div class="rotate-hint">Rotate phone sideways (landscape) for the best controller layout</div>
+ <header class="topbar">
+  <div class="top-left">
+   <button type="button" id="roomBtn" class="pill wait"><span class="dot"></span><span id="connText">Connecting...</span></button>
+   <button type="button" id="steerToggle" class="btn-mini">Steer: Tilt</button>
+  </div>
+  <div class="top-center telemetry">
+   <div class="t-item"><strong id="tSpeed">00</strong><span>KM/H</span></div>
+   <div class="nitro-wrap"><span>NITRO</span><div class="nitro-bar"><div id="tNitro" class="nitro-fill"></div></div></div>
+   <div class="t-item"><strong id="tScore">0</strong><span>PTS</span></div>
+  </div>
+  <div class="top-right">
+   <button type="button" class="btn-mini" data-action="camera">CAM (C)</button>
+   <button type="button" class="btn-mini" data-action="time">TIME (T)</button>
+   <button type="button" class="btn-mini" data-action="pause">PAUSE</button>
+   <button type="button" class="btn-mini" data-action="restart">RESTART</button>
+   <button type="button" id="fsBtn" class="btn-mini" aria-label="Fullscreen">&#x26F6;</button>
+  </div>
+ </header>
+
+ <main class="main">
+  <section class="left-zone">
+   <div class="steer-head">
+    <span id="steerNote" class="steer-note"></span>
+   </div>
+   <div id="tiltPanel" class="tilt-panel">
+    <div class="tilt-meter"><div class="tilt-center"></div><div id="tiltThumb" class="tilt-thumb"></div></div>
+    <div id="tiltDeg" class="tilt-deg">Steer: 0% (0&deg;)</div>
+    <div class="tilt-actions">
+     <button type="button" id="enableTiltBtn" class="btn-accent" hidden>Enable Tilt</button>
+     <button type="button" id="calibrateBtn" class="btn-accent">Calibrate</button>
+    </div>
+   </div>
+   <div id="touchSteer" class="steer-buttons" hidden>
+    <button type="button" class="btn-steer" data-hold="steerL" aria-label="Steer left">&#9664;</button>
+    <button type="button" class="btn-steer" data-hold="steerR" aria-label="Steer right">&#9654;</button>
+   </div>
+  </section>
+
+  <section class="right-zone">
+   <div class="stunt-small-row">
+    <button type="button" class="btn-small" data-hold="flipFront">FLIP FRONT</button>
+    <button type="button" class="btn-small" data-hold="flipBack">FLIP BACK</button>
+    <button type="button" class="btn-small" data-hold="rollL">ROLL LEFT</button>
+    <button type="button" class="btn-small" data-hold="rollR">ROLL RIGHT</button>
+   </div>
+   <div class="action-mid-row">
+    <button type="button" class="btn-mid" data-hold="wheelie">WHEELIE</button>
+    <button type="button" class="btn-mid" data-hold="jump">JUMP</button>
+    <button type="button" class="btn-mid btn-nitro" data-hold="nitro">NITRO</button>
+   </div>
+   <div class="drive-row">
+    <button type="button" class="btn-drive btn-brake" data-hold="brake">BRAKE</button>
+    <button type="button" class="btn-drive btn-gas" data-hold="gas">GAS</button>
+   </div>
+  </section>
+ </main>
+</div>
+
+<div id="roomOverlay" class="room-overlay" hidden>
+ <form id="roomForm" class="room-card">
+  <h2>Connect to Game</h2>
+  <p>Enter the 4-character room code shown on your laptop screen.</p>
+  <input id="roomInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+  <button type="submit" class="btn-connect">Connect</button>
+ </form>
+</div>
+
+<script>
+(()=>{
+ const ROOM_PREFIX='palwal-ride-';
+ const config={
+  steerSensitivity:1,
+  deadZone:0.06,
+  tiltDeadZoneDeg:5,
+  tiltMaxDeg:30,
+  sendRate:30
+ };
+
+ const byId=id=>document.getElementById(id);
+ const params=new URLSearchParams(location.search);
+ let roomCode=(params.get('room')||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+
+ // Prevent long-press menus and accidental pinch-zoom gestures.
+ document.addEventListener('contextmenu',e=>e.preventDefault());
+ for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+
+ // Screen Wake Lock API to keep the phone screen awake while playing.
+ let wakeLock=null;
+ async function requestWakeLock(){
+  if(!('wakeLock' in navigator)||wakeLock)return;
+  try{
+   wakeLock=await navigator.wakeLock.request('screen');
+   wakeLock.addEventListener('release',()=>{wakeLock=null;});
+  }catch{}
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){
+   requestWakeLock();
+   if(roomCode&&(!conn||!conn.open))scheduleReconnect(200);
+  }
+ });
+ window.addEventListener('pointerdown',requestWakeLock,{passive:true});
+
+ byId('fsBtn').addEventListener('click',()=>{
+  requestWakeLock();
+  if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});
+  else document.exitFullscreen?.().catch(()=>{});
+ });
+
+ // Input state (multi-touch safe using active pointer sets per button).
+ const holds={steerL:0,steerR:0,gas:0,brake:0,nitro:0,jump:0,wheelie:0,flipFront:0,flipBack:0,rollL:0,rollR:0};
+ const activePointers=new Map(); // pointerId -> {key, el}
+ const queuedActions=[];
+
+ function syncHoldCounts(){
+  for(const k of Object.keys(holds))holds[k]=0;
+  for(const {key} of activePointers.values())if(key in holds)holds[key]=1;
+ }
+
+ for(const btn of document.querySelectorAll('[data-hold]')){
+  const key=btn.dataset.hold;
+  btn.addEventListener('pointerdown',e=>{
+   e.preventDefault();
+   requestWakeLock();
+   try{btn.setPointerCapture(e.pointerId);}catch{}
+   activePointers.set(e.pointerId,{key,el:btn});
+   btn.classList.add('active');
+   syncHoldCounts();
+   sendInputNow();
+  });
+  const release=e=>{
+   const entry=activePointers.get(e.pointerId);
+   if(!entry)return;
+   activePointers.delete(e.pointerId);
+   const stillHeld=Array.from(activePointers.values()).some(v=>v.el===entry.el);
+   if(!stillHeld)entry.el.classList.remove('active');
+   syncHoldCounts();
+   sendInputNow();
+  };
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(type,release);
+ }
+
+ for(const btn of document.querySelectorAll('[data-action]')){
+  btn.addEventListener('pointerdown',e=>{
+   e.preventDefault();
+   requestWakeLock();
+   queuedActions.push(btn.dataset.action);
+   btn.classList.add('active');
+   setTimeout(()=>btn.classList.remove('active'),120);
+   sendInputNow();
+  });
+ }
+
+ // Steering: Tilt (DeviceOrientationEvent) with automatic Touch fallback.
+ let steerMode='tilt';
+ let gyroAvailable=false;
+ let gyroListenerAttached=false;
+ let zeroTiltDeg=null;
+ let lastRawTiltDeg=null;
+ let tiltSteer=0;
+ let tiltRelDeg=0;
+ let gyroTimeout=null;
+
+ function getOrientationAngle(){
+  if(screen.orientation&&typeof screen.orientation.angle==='number')return screen.orientation.angle;
+  if(typeof window.orientation==='number')return window.orientation;
+  return window.innerWidth>=window.innerHeight?90:0;
+ }
+ function extractRawTiltDeg(e){
+  const angle=((getOrientationAngle()%360)+360)%360;
+  if(angle===90)return typeof e.beta==='number'?e.beta:null;
+  if(angle===270)return typeof e.beta==='number'?-e.beta:null;
+  if(angle===180)return typeof e.gamma==='number'?-e.gamma:null;
+  return typeof e.gamma==='number'?e.gamma:null;
+ }
+ function wrapDeg(d){return ((d+540)%360)-180;}
+
+ function updateTiltUi(){
+  const pct=Math.round(tiltSteer*100);
+  byId('tiltThumb').style.left=(50+tiltSteer*42)+'%';
+  byId('tiltDeg').textContent=`Steer: ${pct>0?'+':''}${pct}% (${tiltRelDeg.toFixed(0)}\u00B0)`;
+ }
+
+ function handleDeviceOrientation(e){
+  const raw=extractRawTiltDeg(e);
+  if(raw===null||!Number.isFinite(raw))return;
+  gyroAvailable=true;
+  if(gyroTimeout){clearTimeout(gyroTimeout);gyroTimeout=null;}
+  if(steerMode==='tilt')byId('steerNote').textContent='';
+  lastRawTiltDeg=raw;
+  if(zeroTiltDeg===null)zeroTiltDeg=raw;
+  const rel=wrapDeg(raw-zeroTiltDeg);
+  tiltRelDeg=rel;
+  const dead=config.tiltDeadZoneDeg;
+  const maxD=Math.max(dead+1,config.tiltMaxDeg);
+  if(Math.abs(rel)<=dead)tiltSteer=0;
+  else tiltSteer=Math.sign(rel)*Math.min(1,(Math.abs(rel)-dead)/(maxD-dead));
+  updateTiltUi();
+ }
+
+ function attachGyro(){
+  if(gyroListenerAttached)return;
+  gyroListenerAttached=true;
+  window.addEventListener('deviceorientation',handleDeviceOrientation);
+  if(gyroTimeout)clearTimeout(gyroTimeout);
+  gyroTimeout=setTimeout(()=>{
+   if(!gyroAvailable){
+    fallbackToTouch('Gyroscope unavailable — using touch buttons');
+   }
+  },1300);
+ }
+
+ function setSteerMode(nextMode,note=''){
+  steerMode=nextMode;
+  const isTilt=nextMode==='tilt';
+  byId('tiltPanel').hidden=!isTilt;
+  byId('touchSteer').hidden=isTilt;
+  byId('steerToggle').textContent=isTilt?'Steer: Tilt':'Steer: Touch';
+  if(note)byId('steerNote').textContent=note;
+  else if(!isTilt&&!gyroAvailable&&!window.isSecureContext)byId('steerNote').textContent='Tilt needs HTTPS — using touch buttons';
+  else if(isTilt)byId('steerNote').textContent='';
+  if(!isTilt)tiltSteer=0;
+  sendInputNow();
+ }
+
+ function fallbackToTouch(reason){
+  gyroAvailable=false;
+  setSteerMode('touch',reason);
+ }
+
+ function initGyro(){
+  if(!window.isSecureContext){
+   fallbackToTouch('Tilt needs HTTPS — using touch buttons');
+   return;
+  }
+  if(typeof DeviceOrientationEvent==='undefined'){
+   fallbackToTouch('Gyroscope unavailable — using touch buttons');
+   return;
+  }
+  if(typeof DeviceOrientationEvent.requestPermission==='function'){
+   byId('enableTiltBtn').hidden=false;
+   byId('steerNote').textContent='Tap Enable Tilt for gyroscope permission';
+   setSteerMode('tilt');
+  }else{
+   byId('enableTiltBtn').hidden=true;
+   setSteerMode('tilt');
+   attachGyro();
+  }
+ }
+
+ byId('enableTiltBtn').addEventListener('click',async()=>{
+  requestWakeLock();
+  try{
+   const res=await DeviceOrientationEvent.requestPermission();
+   if(res==='granted'){
+    byId('enableTiltBtn').hidden=true;
+    zeroTiltDeg=null;
+    attachGyro();
+   }else{
+    fallbackToTouch('Motion permission denied — using touch buttons');
+   }
+  }catch{
+   fallbackToTouch('Motion permission blocked — using touch buttons');
+  }
+ });
+
+ byId('calibrateBtn').addEventListener('click',()=>{
+  requestWakeLock();
+  if(lastRawTiltDeg!==null){
+   zeroTiltDeg=lastRawTiltDeg;
+   tiltSteer=0;
+   tiltRelDeg=0;
+   updateTiltUi();
+  }else{
+   zeroTiltDeg=null;
+  }
+ });
+
+ byId('steerToggle').addEventListener('click',()=>{
+  requestWakeLock();
+  if(steerMode==='tilt'){
+   setSteerMode('touch',gyroAvailable?'':'Touch steering active');
+  }else{
+   if(!window.isSecureContext){
+    byId('steerNote').textContent='Tilt needs HTTPS (Netlify) — touch only on HTTP';
+    return;
+   }
+   if(typeof DeviceOrientationEvent==='undefined'){
+    byId('steerNote').textContent='Gyroscope unavailable on this device';
+    return;
+   }
+   if(typeof DeviceOrientationEvent.requestPermission==='function'&&!gyroAvailable){
+    byId('enableTiltBtn').hidden=false;
+    setSteerMode('tilt','Tap Enable Tilt for motion access');
+    return;
+   }
+   setSteerMode('tilt');
+   if(!gyroListenerAttached)attachGyro();
+  }
+ });
+
+ window.addEventListener('orientationchange',()=>{zeroTiltDeg=null;});
+ screen.orientation?.addEventListener?.('change',()=>{zeroTiltDeg=null;});
+
+ // PeerJS connection + auto-reconnect.
+ let peer=null,conn=null,reconnectTimer=null,reconnectDelay=1500,sendTimer=null;
+
+ function setConnBadge(state,text){
+  const el=byId('roomBtn');
+  el.classList.remove('ok','wait');
+  if(state==='ok')el.classList.add('ok');
+  else if(state==='wait')el.classList.add('wait');
+  byId('connText').textContent=text+(roomCode?' ['+roomCode+']':'');
+ }
+
+ function currentSteer(){
+  if(steerMode==='touch')return holds.steerR-holds.steerL;
+  return Number(tiltSteer.toFixed(3));
+ }
+
+ function buildPayload(){
+  const actions=queuedActions.length?queuedActions.splice(0,queuedActions.length):[];
+  return {
+   type:'input',
+   steer:currentSteer(),
+   gas:holds.gas,
+   brake:holds.brake,
+   nitro:holds.nitro,
+   jump:holds.jump,
+   wheelie:holds.wheelie,
+   flipFront:holds.flipFront,
+   flipBack:holds.flipBack,
+   rollL:holds.rollL,
+   rollR:holds.rollR,
+   actions
+  };
+ }
+
+ function sendInputNow(){
+  if(!conn||!conn.open)return;
+  try{conn.send(buildPayload());}catch{}
+ }
+
+ function startSendLoop(){
+  stopSendLoop();
+  const interval=Math.max(16,Math.round(1000/Math.max(10,config.sendRate||30)));
+  sendTimer=setInterval(sendInputNow,interval);
+ }
+ function stopSendLoop(){
+  if(sendTimer){clearInterval(sendTimer);sendTimer=null;}
+ }
+
+ function scheduleReconnect(delay=reconnectDelay){
+  if(!roomCode||reconnectTimer)return;
+  setConnBadge('wait','Reconnecting...');
+  reconnectTimer=setTimeout(()=>{
+   reconnectTimer=null;
+   reconnectDelay=Math.min(5000,Math.round(reconnectDelay*1.35));
+   connectRoom();
+  },delay);
+ }
+
+ function triggerVibrate(eventName){
+  if(!navigator.vibrate)return;
+  try{
+   if(eventName==='crash')navigator.vibrate([120,50,180]);
+   else if(eventName==='landing')navigator.vibrate(45);
+   else if(eventName==='coin')navigator.vibrate([25,30,40]);
+  }catch{}
+ }
+
+ function openConnection(){
+  if(!peer||peer.destroyed||peer.disconnected||!roomCode)return;
+  if(conn){try{conn.close();}catch{} conn=null;}
+  setConnBadge('wait','Connecting...');
+  const c=peer.connect(ROOM_PREFIX+roomCode,{reliable:false});
+  conn=c;
+  c.on('open',()=>{
+   if(conn!==c)return;
+   reconnectDelay=1500;
+   setConnBadge('ok','Connected');
+   startSendLoop();
+   sendInputNow();
+  });
+  c.on('data',msg=>{
+   if(!msg||typeof msg!=='object')return;
+   if(msg.type==='config'){
+    if(typeof msg.steerSensitivity==='number')config.steerSensitivity=msg.steerSensitivity;
+    if(typeof msg.deadZone==='number')config.deadZone=msg.deadZone;
+    if(typeof msg.tiltDeadZoneDeg==='number')config.tiltDeadZoneDeg=msg.tiltDeadZoneDeg;
+    if(typeof msg.tiltMaxDeg==='number')config.tiltMaxDeg=msg.tiltMaxDeg;
+    if(typeof msg.sendRate==='number'&&msg.sendRate!==config.sendRate){
+     config.sendRate=msg.sendRate;
+     startSendLoop();
+    }
+   }else if(msg.type==='telemetry'){
+    byId('tSpeed').textContent=String(Math.round(msg.speed||0)).padStart(2,'0');
+    byId('tNitro').style.width=Math.max(0,Math.min(100,(msg.nitro??1)*100))+'%';
+    byId('tScore').textContent=String(msg.score||0);
+   }else if(msg.type==='event'){
+    triggerVibrate(msg.event);
+   }
+  });
+  c.on('close',()=>{
+   if(conn!==c)return;
+   conn=null;stopSendLoop();
+   setConnBadge('err','Disconnected');
+   scheduleReconnect();
+  });
+  c.on('error',()=>{
+   if(conn!==c)return;
+   conn=null;stopSendLoop();
+   setConnBadge('err','Disconnected');
+   scheduleReconnect();
+  });
+ }
+
+ function connectRoom(){
+  if(!roomCode){
+   byId('roomOverlay').hidden=false;
+   byId('roomInput').focus();
+   return;
+  }
+  byId('roomOverlay').hidden=true;
+  if(typeof Peer==='undefined'){
+   setConnBadge('err','PeerJS offline');
+   scheduleReconnect(2500);
+   return;
+  }
+  if(!peer||peer.destroyed){
+   setConnBadge('wait','Connecting...');
+   peer=new Peer();
+   peer.on('open',()=>{openConnection();});
+   peer.on('disconnected',()=>{
+    if(!peer.destroyed){
+     try{peer.reconnect();}catch{scheduleReconnect();}
+    }
+   });
+   peer.on('error',()=>{
+    stopSendLoop();
+    setConnBadge('err','Disconnected');
+    scheduleReconnect();
+   });
+  }else if(peer.disconnected){
+   try{peer.reconnect();}catch{scheduleReconnect();}
+  }else{
+   openConnection();
+  }
+ }
+
+ byId('roomBtn').addEventListener('click',()=>{
+  byId('roomInput').value=roomCode;
+  byId('roomOverlay').hidden=false;
+  byId('roomInput').focus();
+ });
+
+ byId('roomForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  requestWakeLock();
+  const code=byId('roomInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+  if(code.length!==4){byId('roomInput').focus();return;}
+  roomCode=code;
+  if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
+  reconnectDelay=1500;
+  const u=new URL(location.href);u.searchParams.set('room',roomCode);
+  history.replaceState(null,'',u.toString());
+  connectRoom();
+ });
+
+ initGyro();
+ if(roomCode)connectRoom();
+ else{
+  setConnBadge('wait','No room');
+  byId('roomOverlay').hidden=false;
+ }
+})();
+</script>
+</body>
+</html>
