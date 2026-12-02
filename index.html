@@ -34,7 +34,7 @@ const PHONE_CONTROLLER={
  splitDistance:35,
  bikeCollisionRadius:.65,
  bikeBumpSlow:.85,
- laneOffsets:[-1.8,1.8],
+ laneOffsets:[-1.5,1.5],
  roomPrefix:'palwal-ride-',
  peerOptions:{debug:1}
 };
@@ -208,10 +208,14 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 .phone-slot.on .dot{background:#68d89b;box-shadow:0 0 6px #68d89b}
 .phone-slot.wait .dot{background:#ffd479}
 .split-divider{position:fixed;top:0;bottom:0;left:50%;width:2px;background:rgba(255,212,121,0.55);pointer-events:none;z-index:2}
-.p2-hud{position:absolute;bottom:30px;right:185px;text-align:right;background:#202b28dd;border:1px solid #2b88d888;border-radius:5px;padding:6px 10px;font:700 11px Consolas,monospace;color:#cfeaff}
+.p1-hud,.p2-hud{position:absolute;bottom:76px;text-align:right;background:#202b28dd;border-radius:5px;padding:6px 10px;font:700 11px Consolas,monospace;min-width:104px}
+.p1-hud{right:308px;border:1px solid #ffd47988;color:#fff2cf}
+.p1-hud strong{font-size:20px;color:#ffd479}
+.p1-hud progress{width:56px;height:6px;accent-color:#ffd479}
+.p2-hud{right:190px;border:1px solid #2b88d888;color:#cfeaff}
 .p2-hud strong{font-size:20px;color:#7ec7ff}
 .p2-hud progress{width:56px;height:6px;accent-color:#5cc4ff}
-@media(pointer:coarse),(max-width:740px){.topbar{top:12px;left:12px;right:12px;gap:8px}.controls{display:none}.touch{display:flex;gap:4px}.touch div{gap:3px}.touch button{min-width:44px;padding:0 5px}.mapbox,.speed{bottom:75px}.mapbox{left:12px}.mapframe{width:125px;height:90px}.speed{right:12px}.route{flex:1 1 150px;padding:8px 10px}.brand b{font-size:24px}.brand small{font-size:9px}.location{font-size:10px}.tools button{padding:5px 7px;min-height:30px;font-size:12px}.menu{min-width:92px;height:30px;padding:0 8px;font-size:11px}.phone-status{font-size:10px;padding:4px 7px}.p2-hud{bottom:83px;right:125px}}
+@media(pointer:coarse),(max-width:740px){.topbar{top:12px;left:12px;right:12px;gap:8px}.controls{display:none}.touch{display:flex;gap:4px}.touch div{gap:3px}.touch button{min-width:44px;padding:0 5px}.mapbox,.speed{bottom:75px}.mapbox{left:12px}.mapframe{width:125px;height:90px}.speed{right:12px}.route{flex:1 1 150px;padding:8px 10px}.brand b{font-size:24px}.brand small{font-size:9px}.location{font-size:10px}.tools button{padding:5px 7px;min-height:30px;font-size:12px}.menu{min-width:92px;height:30px;padding:0 8px;font-size:11px}.phone-status{font-size:10px;padding:4px 7px}.p2-hud{bottom:85px;right:118px}.p1-hud{bottom:146px;right:118px}}
 @media(max-width:520px){.route{order:3;flex:1 1 100%;max-width:none}.mapframe{width:116px}.speed strong{font-size:54px}}
 @media(max-width:390px){.touch div:last-child{display:grid;grid-template-columns:repeat(3,46px)}.speed{bottom:112px}}
 @media(max-height:480px){.topbar{top:8px;left:12px;right:12px;gap:6px}.mapframe{width:95px;height:65px}.mapbox,.speed{bottom:62px}.card{padding:12px 18px;max-height:95dvh}.setup{gap:5px}.card h1{margin:5px}.setup fieldset{grid-template-columns:1fr 1fr}.setup input{max-width:90px}.location{margin-top:2px}}
@@ -260,6 +264,7 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 <div id="hudToast" class="hud-toast" hidden></div>
 <div class="mapbox"><div class="mapframe"><canvas id="map" width="348" height="244"></canvas><span class="north">N</span></div><div class="location"><span class="pin">◆</span> PALWAL COLONY</div></div>
 <div class="controls"><span><kbd>W</kbd> Gas</span><span><kbd>S</kbd> Brake</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>Space</kbd> Jump</span><span><kbd>H</kbd> Horn</span><span><kbd>E</kbd> Walk</span><span><kbd>V</kbd> Weather</span><span><kbd>F</kbd> Festival</span><span><kbd>R</kbd> Clip</span></div>
+<div id="p1Hud" class="p1-hud" hidden><div>P1 <strong id="p1Speed">00</strong> KM/H</div><div>NITRO <progress id="p1Nitro" max="1" value="1"></progress></div></div>
 <div id="p2Hud" class="p2-hud" hidden><div>P2 <strong id="p2Speed">00</strong> KM/H</div><div>NITRO <progress id="p2Nitro" max="1" value="1"></progress></div></div>
 <div class="speed"><strong id="speed">00</strong><small>KM/H</small><label class="nitro">N &middot; NITRO <progress id="nitro" max="1" value="1"></progress></label><div class="ticks"></div></div>
 <div class="touch"><div><button id="touchLeft" data-key="KeyA" aria-label="Steer left">◀</button><button id="touchRight" data-key="KeyD" aria-label="Steer right">▶</button><div id="walkStick" class="walk-stick" hidden aria-label="Walk movement stick"><div id="walkKnob" class="knob"></div></div></div><div><button id="touchHorn">Horn</button><button id="touchWalk">Walk</button><button data-key="Space">Jump</button><button data-key="Flip">Flip</button><button data-key="KeyN">Nitro</button><button data-key="KeyS">Brake</button><button data-key="KeyW">Gas</button></div></div>
@@ -954,7 +959,7 @@ function speedFov(){return SPEED_CONFIG.FOV_BASE+(FEATURES.speedFov&&!walking?sp
 function p2SpeedFov(){return SPEED_CONFIG.FOV_BASE+(FEATURES.speedFov?p2SpeedFraction()*SPEED_CONFIG.FOV_BOOST:0);}
 function sharedCamFov(){
  const dist=Math.hypot(p2.x-posX,p2.z-posZ);
- return SPEED_CONFIG.FOV_BASE+(FEATURES.speedFov?Math.max(speedFraction(),p2SpeedFraction())*SPEED_CONFIG.FOV_BOOST:0)+clamp(dist*.22,0,10);
+ return SPEED_CONFIG.FOV_BASE+(FEATURES.speedFov?Math.max(speedFraction(),p2SpeedFraction())*SPEED_CONFIG.FOV_BOOST:0)+clamp(dist*.18,0,8);
 }
 function setWalkVisuals(){
  for(const p of bike)if(p.isRider&&p.mesh)p.mesh.visible=!walking&&(p.visible!==false);
@@ -977,17 +982,18 @@ function reset(){
  p2.stunt=freshStuntAt(p2.x,p2.z,p2.heading);
  p2Actor.visible=twoP;
  byId('splitDivider').hidden=true;
+ byId('p1Hud').hidden=!twoP;
  byId('p2Hud').hidden=!twoP;
  keys.clear();touchKeys.clear();byId('overlay').hidden=true;byId('pause').disabled=false;
  stunt=freshStunt();jumpQueued=false;setWalkVisuals();resetExtras();follow(1);updateHud();
 }
-function followBikeCam(c,bx,bz,bh,vel,st,frac,t,extraBack=0,extraUp=0){
- const dx=Math.sin(bh),dz=-Math.cos(bh),back=([3.85,CAMERA.closeBack,CAMERA.sideBack][cameraMode])+(st.air?cfg.cameraBack:0)+frac*SPEED_CONFIG.CAMERA_PULLBACK+extraBack;
+function followBikeCam(c,bx,bz,bh,vel,st,frac,t){
+ const dx=Math.sin(bh),dz=-Math.cos(bh),back=([3.85,CAMERA.closeBack,CAMERA.sideBack][cameraMode])+(st.air?cfg.cameraBack:0)+frac*SPEED_CONFIG.CAMERA_PULLBACK;
  const side=cameraMode===2?CAMERA.sideOffset:.26;
  c.x=mix(c.x,bx-dx*back-dz*side,t);c.z=mix(c.z,bz-dz*back+dx*side,t);
  const lane=COLONY.roads[0],edge=lane.width/2-CAMERA.edgeMargin;
  c.x=clamp(c.x,lane.start[0]-edge,lane.start[0]+edge);
- c.y=mix(c.y,2.52+st.height+(st.air?cfg.cameraUp:0)+Math.abs(vel)*.018+extraUp,t);
+ c.y=Math.max(2.1,mix(c.y,2.52+st.height+(st.air?cfg.cameraUp:0)+Math.abs(vel)*.018,t));
  const ahead=cameraMode===2?CAMERA.lookAhead:6;c.tx=mix(c.tx,bx+dx*ahead,t);c.tz=mix(c.tz,bz+dz*ahead,t);c.ty=mix(c.ty,1.42+st.height,t);
  if(st.shake>0)c.y+=Math.sin(st.shake*cfg.shakeHz*TAU)*cfg.shakeSize*st.shake/cfg.shakeSeconds;
 }
@@ -1012,13 +1018,26 @@ function follow(t){
   else if(splitScreenActive&&dist<PHONE_CONTROLLER.splitDistance-4)splitScreenActive=false;
   byId('splitDivider').hidden=!splitScreenActive;
   if(!splitScreenActive){
+   const ldx=dest[0]-spawn[0],ldz=dest[1]-spawn[1],llen=Math.hypot(ldx,ldz)||1;
+   const laneX=ldx/llen,laneZ=ldz/llen;
    const mx=(posX+p2.x)/2,mz=(posZ+p2.z)/2;
-   const sx=Math.sin(heading)+Math.sin(p2.heading),sz=Math.cos(heading)+Math.cos(p2.heading);
-   const avgH=Math.hypot(sx,sz)>.05?Math.atan2(sx,sz):heading;
-   const avgVel=(Math.abs(velocity)+Math.abs(p2.velocity))/2;
-   const maxFrac=Math.max(speedFraction(),p2SpeedFraction());
-   const midStunt=stunt.height>=p2.stunt.height?stunt:p2.stunt;
-   followBikeCam(c,mx,mz,avgH,avgVel,midStunt,maxFrac,t,dist*.34,dist*.14);
+   const midHeight=(stunt.height+p2.stunt.height)/2;
+   const backDist=clamp(9+dist*.25,9,18);
+   const camHeight=clamp(4.5+dist*.09+midHeight,4.5,8.2);
+   const lane=COLONY.roads[0],edge=lane.width/2-CAMERA.edgeMargin;
+   const minZ=Math.min(lane.start[1],lane.end[1])+.45;
+   const maxZ=Math.max(lane.start[1],lane.end[1])-.45;
+   let targetX=clamp(mx-laneX*backDist,lane.start[0]-edge,lane.start[0]+edge);
+   let targetZ=clamp(mz-laneZ*backDist,minZ,maxZ);
+   // Keep camera away from midpoint and outside both bikes along the lane
+   const minClear=3.8;
+   if(Math.hypot(targetX-mx,targetZ-mz)<minClear||Math.hypot(targetX-posX,targetZ-posZ)<minClear||Math.hypot(targetX-p2.x,targetZ-p2.z)<minClear){
+    targetX=clamp(mx-laneX*minClear,lane.start[0]-edge,lane.start[0]+edge);
+    targetZ=clamp(Math.min(posZ,p2.z,mz)-laneZ*minClear,minZ,maxZ);
+   }
+   c.x=mix(c.x,targetX,t);c.z=mix(c.z,targetZ,t);
+   c.y=Math.max(2.4,mix(c.y,camHeight,t));
+   c.tx=mix(c.tx,mx+laneX*6,t);c.tz=mix(c.tz,mz+laneZ*6,t);c.ty=mix(c.ty,1.35+midHeight,t);
    return;
   }
  }else{
@@ -1068,7 +1087,7 @@ function buildWebGL(){
  const T=window.THREE,renderer=new T.WebGLRenderer({canvas:byId('view'),antialias:true,alpha:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,PERFORMANCE.pixelRatio,2));
  renderer.shadowMap.enabled=quality.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(SPEED_CONFIG.FOV_BASE,1,.08,515);
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(SPEED_CONFIG.FOV_BASE,1,.1,515);
  scene.fog=new T.FogExp2(0xe6d7bd,.0064);
  const hemi=new T.HemisphereLight(0xf5f6ff,0xaa9983,.93);scene.add(hemi);
  const glow=new T.MeshLambertMaterial({emissive:0xffc675});
@@ -1147,8 +1166,8 @@ function buildWebGL(){
  function makeTagSprite(parent,borderColor,yPos){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
   const ctx=canvas.getContext('2d'),tex=new T.CanvasTexture(canvas);
-  const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-  sprite.position.set(0,yPos,0);sprite.scale.set(2.2,.55,1);parent.add(sprite);
+  const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false,sizeAttenuation:false}));
+  sprite.position.set(0,yPos,0);sprite.visible=false;parent.add(sprite);
   let lastTxt='';
   return {
    sprite,
@@ -1156,7 +1175,7 @@ function buildWebGL(){
     if(!txt||txt===lastTxt)return;
     lastTxt=txt;
     ctx.clearRect(0,0,256,64);
-    ctx.fillStyle='rgba(24,35,31,0.84)';ctx.fillRect(16,10,224,44);
+    ctx.fillStyle='rgba(24,35,31,0.88)';ctx.fillRect(16,10,224,44);
     ctx.strokeStyle=borderColor;ctx.lineWidth=3;ctx.strokeRect(16,10,224,44);
     ctx.fillStyle='#fff4d7';ctx.font='bold 24px Segoe UI,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(txt.slice(0,16),128,33,204);
@@ -1164,17 +1183,17 @@ function buildWebGL(){
    }
   };
  }
- const oppTag=opponentActor&&opponentActor.root?makeTagSprite(opponentActor.root,'#ffd479',1.95):null;
- const p1Tag=makeTagSprite(rider,'#ffd479',1.95);p1Tag.sprite.visible=false;p1Tag.setText('Player 1');
- const p2Tag=p2Actor&&p2Actor.root?makeTagSprite(p2Actor.root,'#5cc4ff',1.95):null;if(p2Tag)p2Tag.setText('Player 2');
+ const oppTag=opponentActor&&opponentActor.root?makeTagSprite(opponentActor.root,'#ffd479',1.8):null;
+ const p1Tag=makeTagSprite(rider,'#ffd479',1.8);p1Tag.setText('P1');
+ const p2Tag=p2Actor&&p2Actor.root?makeTagSprite(p2Actor.root,'#5cc4ff',1.8):null;if(p2Tag)p2Tag.setText('P2');
  window.__updateOppVisuals=(name,color)=>{
   if(!opponentActor)return;
   if(color)for(const p of opponentActor.parts)if(p.paintSlot==='paint'&&p.actorMesh)p.actorMesh.material.color.set(color);
   if(oppTag&&name)oppTag.setText(name);
  };
  window.__updatePlayerTags=(n1,n2,c2)=>{
-  if(p1Tag)p1Tag.setText(n1||'Player 1');
-  if(p2Tag)p2Tag.setText(n2||'Player 2');
+  if(p1Tag)p1Tag.setText(n1||'P1');
+  if(p2Tag)p2Tag.setText(n2||'P2');
   if(c2&&p2Actor)for(const p of p2Actor.parts)if(p.paintSlot==='paint'&&p.actorMesh)p.actorMesh.material.color.set(c2);
  };
  // Festival props: cheap instanced meshes built once, toggled via .visible.
@@ -1249,7 +1268,6 @@ function buildWebGL(){
     else if(p.isWheel&&a===p2Actor)p.actorMesh.rotation.x=p.rx+p2.spin;
    }
   }
-  if(p1Tag)p1Tag.sprite.visible=twoP&&!walking;
   scene.fog.color.setHex(light[2]);
   scene.fog.density=.0064+fogAmount*(WEATHER.fog.density-.0064)+rainAmount*.006;
   sun.color.setHex(light[3]);sun.intensity=light[4];hemi.intensity=light[5];glow.emissiveIntensity=light[6];
@@ -1268,22 +1286,41 @@ function buildWebGL(){
   for(const [mesh,z] of sections)mesh.visible=Math.abs(pz-z)<210||(twoP&&Math.abs(p2.z-z)<210);
   rider.position.set(posX,.065+poseHeight(),posZ);rider.rotation.set(stunt.pitch,-heading-stunt.yaw,lean+stunt.roll,'YXZ');
   wheels.forEach(p=>p.mesh.rotation.x=p.rx+spin);
+  function syncTagsForCam(cam,fovDeg){
+   const worldPerPx=(2*Math.tan(radians(fovDeg)/2))/(viewH||720);
+   const w=100*worldPerPx,h=25*worldPerPx;
+   const updateOne=(tag,active,bx,by,bz)=>{
+    if(!tag)return;
+    if(!active){tag.sprite.visible=false;return;}
+    const dist=Math.hypot(cam.x-bx,cam.y-(by+1.8),cam.z-bz);
+    tag.sprite.visible=dist>=4;
+    if(tag.sprite.visible)tag.sprite.scale.set(w,h,1);
+   };
+   updateOne(p1Tag,twoP&&!walking,posX,rider.position.y,posZ);
+   updateOne(p2Tag,twoP&&p2Actor&&p2Actor.visible,p2.x,p2Actor?p2Actor.y:0,p2.z);
+   updateOne(oppTag,FEATURES.race&&raceState.connected&&opponentActor&&opponentActor.visible,opponentActor?opponentActor.x:0,opponentActor?opponentActor.y:0,opponentActor?opponentActor.z:0);
+  }
   if(!split){
    renderer.setScissorTest(false);renderer.setViewport(0,0,viewW,viewH);renderer.setScissor(0,0,viewW,viewH);
    const fov=twoP?sharedCamFov():speedFov();
    if(camera.aspect!==viewW/(viewH||1)||camera.fov!==fov){camera.aspect=viewW/(viewH||1);camera.fov=fov;camera.updateProjectionMatrix();}
    const c=cameraState;camera.position.set(c.x,c.y,c.z);camera.lookAt(c.tx,c.ty,c.tz);
+   syncTagsForCam(c,fov);
    sun.position.set(px-34,54,pz+22);sun.target.position.set(px,0,pz-12);renderer.render(scene,camera);
   }else{
    const halfW=Math.floor(viewW/2);
    renderer.setScissorTest(true);
+   const fov1=speedFov();
    renderer.setViewport(0,0,halfW,viewH);renderer.setScissor(0,0,halfW,viewH);
-   camera.aspect=halfW/(viewH||1);camera.fov=speedFov();camera.updateProjectionMatrix();
+   camera.aspect=halfW/(viewH||1);camera.fov=fov1;camera.updateProjectionMatrix();
    const c1=cameraState;camera.position.set(c1.x,c1.y,c1.z);camera.lookAt(c1.tx,c1.ty,c1.tz);
+   syncTagsForCam(c1,fov1);
    sun.position.set(px-34,54,pz+22);sun.target.position.set(px,0,pz-12);renderer.render(scene,camera);
+   const fov2=p2SpeedFov();
    renderer.setViewport(halfW,0,viewW-halfW,viewH);renderer.setScissor(halfW,0,viewW-halfW,viewH);
-   camera.aspect=(viewW-halfW)/(viewH||1);camera.fov=p2SpeedFov();camera.updateProjectionMatrix();
+   camera.aspect=(viewW-halfW)/(viewH||1);camera.fov=fov2;camera.updateProjectionMatrix();
    const c2=p2.cam;camera.position.set(c2.x,c2.y,c2.z);camera.lookAt(c2.tx,c2.ty,c2.tz);
+   syncTagsForCam(c2,fov2);
    sun.position.set(p2.x-34,54,p2.z+22);sun.target.position.set(p2.x,0,p2.z-12);renderer.render(scene,camera);
    renderer.setScissorTest(false);
   }
@@ -1756,7 +1793,7 @@ function startRide(){
   for(const p of bike)if(p.paintSlot){p.color=byId(p.paintSlot).value;if(p.mesh)p.mesh.material.color.set(p.color);}
   for(const p of walkerPlayer.parts)if(p.paintSlot){p.color=byId(p.paintSlot).value;if(p.actorMesh)p.actorMesh.material.color.set(p.color);}
  }
- if(window.__updatePlayerTags)window.__updatePlayerTags(player||'Player 1','Player 2',PHONE_CONTROLLER.p2Color);
+ if(window.__updatePlayerTags)window.__updatePlayerTags(player||'P1','P2',PHONE_CONTROLLER.p2Color);
  byId('setup').hidden=true;byId('phonePanel').hidden=true;byId('racePanel').hidden=true;
  raceWinner=null;unlockEngine();reset();startClipRecording();renderWorld();
 }
@@ -2069,10 +2106,14 @@ function updateHud(){
  byId('trick').textContent=stunt.crash?'CRASH':combo||((stunt.messageTime>0&&stunt.message)||'');
  const dx=dest[0]-spawn[0],dz=dest[1]-spawn[1];
  const pct=mode==='done'?100:clamp(Math.floor(100*((px-spawn[0])*dx+(pz-spawn[1])*dz)/(dx*dx+dz*dz||1)),0,99);
- byId('speed').textContent=String(Math.round(Math.abs(velocity)*3.6)).padStart(2,'0');
+ const p1SpdStr=String(Math.round(Math.abs(velocity)*3.6)).padStart(2,'0');
+ byId('speed').textContent=p1SpdStr;
  byId('pct').textContent=pct+'%';byId('fill').style.width=pct+'%';
+ byId('p1Hud').hidden=!twoP;
  byId('p2Hud').hidden=!twoP;
  if(twoP){
+  byId('p1Speed').textContent=p1SpdStr;
+  byId('p1Nitro').value=nitroCharge;
   byId('p2Speed').textContent=String(Math.round(Math.abs(p2.velocity)*3.6)).padStart(2,'0');
   byId('p2Nitro').value=p2.nitro;
  }
@@ -2286,8 +2327,10 @@ function assignConnToSlot(conn,slotNum){
    else{p2.x=clamp(posX+(posX>0?-2.4:2.4),-(LANE_HALF-1),LANE_HALF-1);p2.z=posZ<15?spawn[1]:posZ;}
    p2.heading=heading;p2.velocity=0;p2.steer=p2.lean=0;p2.nitro=1;p2.stunt=freshStuntAt(p2.x,p2.z,p2.heading);
    p2Actor.visible=true;p2Actor.x=p2.x;p2Actor.y=.065+poseHeightFor(p2);p2Actor.z=p2.z;p2Actor.yaw=-p2.heading;
+   byId('p1Hud').hidden=false;
    byId('p2Hud').hidden=false;
-   if(window.__updatePlayerTags)window.__updatePlayerTags(player||'Player 1','Player 2',PHONE_CONTROLLER.p2Color);
+   if(window.__updatePlayerTags)window.__updatePlayerTags(player||'P1','P2',PHONE_CONTROLLER.p2Color);
+   follow(1);
   }
  }
  updatePhoneHud();
