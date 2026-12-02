@@ -311,6 +311,14 @@ button.active,button:active{
  .topbar{flex-wrap:wrap}
 }
 [hidden]{display:none!important}
+@media(max-width:940px){.topbar,.top-right{flex-wrap:wrap}.top-right{gap:4px}}
+#phoneSettings{position:relative;color:#fff4d7}
+#phoneSettings summary{cursor:pointer;list-style:none;white-space:nowrap}
+.phone-settings-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:4;width:min(220px,55vw);padding:10px;display:grid;gap:8px;background:#1b2823;border:1px solid #ffd479;border-radius:8px}
+.phone-settings-panel label{display:flex;align-items:center;gap:8px}
+.phone-settings-panel input[type=range]{flex:1;min-width:60px;accent-color:#ffd479}
+[lang=hi] body,[lang=hi] button{font-family:"Nirmala UI",Mangal,"Noto Sans Devanagari",system-ui,sans-serif}
+#playerName{width:9em;max-width:32vw;padding:4px 6px;background:#202b28;color:#fff4d7;border:1px solid #fff5;border-radius:4px;font:inherit;font-size:12px}
 </style>
 </head>
 <body>
@@ -319,6 +327,7 @@ button.active,button:active{
  <header class="topbar">
   <div class="top-left">
    <span id="playerBadge" class="pill"><span id="playerDot" class="dot"></span><span id="playerText">Player 1</span></span>
+   <input id="playerName" maxlength="12" aria-label="Your name" autocomplete="off">
    <button type="button" id="roomBtn" class="pill wait"><span class="dot"></span><span id="connText">Connecting...</span></button>
    <button type="button" id="steerToggle" class="btn-mini">Steer: Tilt</button>
   </div>
@@ -331,9 +340,15 @@ button.active,button:active{
    <button type="button" class="btn-mini" data-action="horn">HORN</button>
    <button type="button" id="walkBtn" class="btn-mini" data-action="walk">WALK</button>
    <button type="button" class="btn-mini" data-action="camera">CAM (C)</button>
+   <button type="button" class="btn-mini" data-action="helmet" id="helmetCamBtn">HELMET CAM</button>
    <button type="button" class="btn-mini" data-action="time">TIME (T)</button>
    <button type="button" class="btn-mini" data-action="pause">PAUSE</button>
    <button type="button" class="btn-mini" data-action="restart">RESTART</button>
+<details id="phoneSettings">
+ <summary class="btn-mini" id="phoneSettingsTitle">Settings</summary>
+ <div class="phone-settings-panel"><label><span id="phoneSensitivityText">Tilt sensitivity</span> <input id="phoneSensitivity" type="range" min=".3" max="2.5" step=".05"></label>
+ <label><input id="phoneInvert" type="checkbox"> <span id="phoneInvertText">Invert tilt</span></label></div>
+</details>
    <button type="button" id="fsBtn" class="btn-mini" aria-label="Fullscreen">&#x26F6;</button>
   </div>
  </header>
@@ -390,11 +405,12 @@ button.active,button:active{
  </form>
 </div>
 
+
 <script>
 (()=>{
  const ROOM_PREFIX='palwal-ride-';
  const config={
-  steerSensitivity:1,
+  steerSensitivity:1,tiltSensitivity:1,invertTilt:false,language:"en",
   deadZone:0.06,
   tiltDeadZoneDeg:5,
   tiltMaxDeg:30,
@@ -402,12 +418,111 @@ button.active,button:active{
  };
 
  const byId=id=>document.getElementById(id);
+ const phoneSettingsKey='palwal-phone-tilt';
+ try{Object.assign(config,JSON.parse(localStorage.getItem(phoneSettingsKey)||'{}'));}catch{}
+ const TEXT={en:{},hi:{
+ "Settings": "सेटिंग्स",
+ "Tilt sensitivity": "झुकाव संवेदनशीलता",
+ "Invert tilt": "झुकाव उलटें",
+ "HELMET CAM": "हेलमेट कैमरा",
+ "Player 1": "खिलाड़ी 1",
+ "Player 2": "खिलाड़ी 2",
+ "Steer: Tilt": "मोड़ें: झुकाव",
+ "Steer: Touch": "मोड़ें: स्पर्श",
+ "Connecting...": "जुड़ रहे हैं…",
+ "Connected": "जुड़ा है",
+ "Disconnected": "कनेक्शन टूटा",
+ "Reconnecting...": "फिर जुड़ रहे हैं…",
+ "No room": "कोई रूम नहीं",
+ "PeerJS offline": "PeerJS ऑफ़लाइन",
+ "Rotate phone sideways (landscape) for the best controller layout": "कंट्रोलर के लिए फ़ोन आड़ा करें",
+ "Connect to Game": "गेम से जुड़ें",
+ "Enter the 4-character room code shown on your laptop screen.": "लैपटॉप स्क्रीन पर दिख रहा चार अक्षरों का रूम कोड डालें।",
+ "Connect": "जुड़ें",
+ "HORN": "हॉर्न",
+ "WALK": "पैदल",
+ "BIKE": "बाइक",
+ "CAM (C)": "कैमरा (C)",
+ "TIME (T)": "समय (T)",
+ "PAUSE": "रोकें",
+ "RESTART": "फिर शुरू",
+ "KM/H": "किमी/घं",
+ "PTS": "अंक",
+ "FLIP FRONT": "आगे पलटी",
+ "FLIP BACK": "पीछे पलटी",
+ "ROLL LEFT": "बायाँ रोल",
+ "ROLL RIGHT": "दायाँ रोल",
+ "WHEELIE": "व्हीली",
+ "JUMP": "छलाँग",
+ "NITRO": "नाइट्रो",
+ "BRAKE": "ब्रेक",
+ "GAS": "गति",
+ "Enable Tilt": "झुकाव चालू करें",
+ "Calibrate": "कैलिब्रेट करें",
+ "Steer": "मोड़ें",
+ "Steer left": "बाएँ मोड़ें",
+ "Steer right": "दाएँ मोड़ें",
+ "Fullscreen": "पूरी स्क्रीन",
+ "Tilt needs HTTPS — using touch buttons": "झुकाव के लिए HTTPS चाहिए। स्पर्श बटन चालू हैं।",
+ "Gyroscope unavailable — using touch buttons": "जाइरोस्कोप उपलब्ध नहीं है। स्पर्श बटन चालू हैं।",
+ "Tap Enable Tilt for gyroscope permission": "जाइरोस्कोप की अनुमति के लिए झुकाव चालू करें दबाएँ",
+ "Tilt needs HTTPS (Netlify) — touch only on HTTP": "झुकाव के लिए HTTPS चाहिए। HTTP पर स्पर्श बटन चलेंगे।",
+ "Gyroscope unavailable on this device": "इस फ़ोन पर जाइरोस्कोप उपलब्ध नहीं है",
+ "Gyroscope timed out — switched to touch": "जाइरोस्कोप से संकेत नहीं मिला। स्पर्श बटन चालू हैं।",
+ "Permission denied — using touch buttons": "अनुमति नहीं मिली। स्पर्श बटन चालू हैं।",
+ "Centred": "केंद्र तय हुआ",
+ "Palwal Street Ride — Phone Controller": "पलवल फ़ोन कंट्रोलर"
+}};
+ const tr=key=>TEXT[config.language]?.[key]||key;
+ const controllerText=new Map(),controllerAttrs=[];
+ for(const root of [byId('app'),byId('roomOverlay')]){
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
+  while((node=walker.nextNode()))if(node.nodeValue.trim() in TEXT.hi)controllerText.set(node,node.nodeValue.trim());
+ }
+ for(const element of document.querySelectorAll('[aria-label]')){
+  const label=element.getAttribute('aria-label');if(label in TEXT.hi)controllerAttrs.push([element,label]);
+ }
+ let connectionLabel='Connecting...',walkLabel='WALK',steerLabel='Steer: Tilt';
+ function refreshControllerLanguage(){
+  document.documentElement.lang=config.language;
+  document.title=tr('Palwal Street Ride — Phone Controller');
+  for(const [node,label] of controllerText)node.nodeValue=tr(label);
+  for(const [element,label] of controllerAttrs)element.setAttribute('aria-label',tr(label));
+ }
+ function applyTiltSettings(msg){
+  if(typeof msg.tiltSensitivity==='number')config.tiltSensitivity=Math.max(.3,Math.min(2.5,msg.tiltSensitivity));
+  if(typeof msg.invertTilt==='boolean')config.invertTilt=msg.invertTilt;
+  if(msg.language==='hi'||msg.language==='en')config.language=msg.language;
+  byId('phoneSensitivity').value=config.tiltSensitivity;byId('phoneInvert').checked=config.invertTilt;
+  if(msg.language!==undefined)refreshControllerLanguage();
+  try{localStorage.setItem(phoneSettingsKey,JSON.stringify({tiltSensitivity:config.tiltSensitivity,invertTilt:config.invertTilt,language:config.language}));}catch{}
+ }
+ byId('phoneSensitivity').oninput=e=>applyTiltSettings({tiltSensitivity:Number(e.target.value)});
+ byId('phoneInvert').oninput=e=>applyTiltSettings({invertTilt:e.target.checked});
+ applyTiltSettings(config);
  const params=new URLSearchParams(location.search);
  let roomCode=(params.get('room')||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
  let playerSlot=params.get('player')==='2'?2:1;
  let bikeColor=playerSlot===2?'#2b88d8':'#ae4031';
+ const nameField=byId('playerName');
+ const savedNamesKey='palwal.controllerNames';
+ let savedNames={};
+ try{savedNames=JSON.parse(localStorage.getItem(savedNamesKey))||{};}catch{}
+ function cleanPlayerName(value){
+  return (typeof value==='string'?value.replace(/[<>&"'\x00-\x1f\x7f]/g,'').trim().slice(0,12).trim():'')||'Player '+playerSlot;
+ }
+ function savePlayerName(name,pending){
+  savedNames[playerSlot]={name:cleanPlayerName(name),pending};
+  try{localStorage.setItem(savedNamesKey,JSON.stringify(savedNames));}catch{}
+  updatePlayerName();
+ }
+ function updatePlayerName(){
+  const name=cleanPlayerName(savedNames[playerSlot]?.name);
+  byId('playerText').textContent=name;
+  if(nameField.value!==name)nameField.value=name;
+ }
  function updatePlayerBadge(){
-  byId('playerText').textContent='Player '+playerSlot;
+  updatePlayerName();
   byId('playerDot').style.background=bikeColor;
   byId('playerBadge').style.borderColor=bikeColor;
   byId('pickP1').classList.toggle('active',playerSlot===1);
@@ -512,10 +627,12 @@ button.active,button:active{
  }
  function wrapDeg(d){return ((d+540)%360)-180;}
 
+ function effectiveTilt(){return Math.max(-1,Math.min(1,tiltSteer*config.tiltSensitivity*(config.invertTilt?-1:1)));}
  function updateTiltUi(){
-  const pct=Math.round(tiltSteer*100);
-  byId('tiltThumb').style.left=(50+tiltSteer*42)+'%';
-  byId('tiltDeg').textContent=`Steer: ${pct>0?'+':''}${pct}% (${tiltRelDeg.toFixed(0)}\u00B0)`;
+  const adjusted=effectiveTilt();
+  const pct=Math.round(adjusted*100);
+  byId('tiltThumb').style.left=(50+adjusted*42)+'%';
+  byId('tiltDeg').textContent=`${tr('Steer')}: ${pct>0?'+':''}${pct}% (${tiltRelDeg.toFixed(0)}\u00B0)`;
  }
 
  function handleDeviceOrientation(e){
@@ -552,9 +669,9 @@ button.active,button:active{
   const isTilt=nextMode==='tilt';
   byId('tiltPanel').hidden=!isTilt;
   byId('touchSteer').hidden=isTilt;
-  byId('steerToggle').textContent=isTilt?'Steer: Tilt':'Steer: Touch';
-  if(note)byId('steerNote').textContent=note;
-  else if(!isTilt&&!gyroAvailable&&!window.isSecureContext)byId('steerNote').textContent='Tilt needs HTTPS — using touch buttons';
+  steerLabel=isTilt?'Steer: Tilt':'Steer: Touch';byId('steerToggle').textContent=tr(steerLabel);
+  if(note)byId('steerNote').textContent=tr(note);
+  else if(!isTilt&&!gyroAvailable&&!window.isSecureContext)byId('steerNote').textContent=tr('Tilt needs HTTPS — using touch buttons');
   else if(isTilt)byId('steerNote').textContent='';
   if(!isTilt)tiltSteer=0;
   sendInputNow();
@@ -576,7 +693,7 @@ button.active,button:active{
   }
   if(typeof DeviceOrientationEvent.requestPermission==='function'){
    byId('enableTiltBtn').hidden=false;
-   byId('steerNote').textContent='Tap Enable Tilt for gyroscope permission';
+   byId('steerNote').textContent=tr('Tap Enable Tilt for gyroscope permission');
    setSteerMode('tilt');
   }else{
    byId('enableTiltBtn').hidden=true;
@@ -619,11 +736,11 @@ button.active,button:active{
    setSteerMode('touch',gyroAvailable?'':'Touch steering active');
   }else{
    if(!window.isSecureContext){
-    byId('steerNote').textContent='Tilt needs HTTPS (Netlify) — touch only on HTTP';
+    byId('steerNote').textContent=tr('Tilt needs HTTPS (Netlify) — touch only on HTTP');
     return;
    }
    if(typeof DeviceOrientationEvent==='undefined'){
-    byId('steerNote').textContent='Gyroscope unavailable on this device';
+    byId('steerNote').textContent=tr('Gyroscope unavailable on this device');
     return;
    }
    if(typeof DeviceOrientationEvent.requestPermission==='function'&&!gyroAvailable){
@@ -641,18 +758,32 @@ button.active,button:active{
 
  // PeerJS connection + auto-reconnect.
  let peer=null,conn=null,reconnectTimer=null,reconnectDelay=1500,sendTimer=null;
+ nameField.addEventListener('change',()=>{
+  savePlayerName(nameField.value,true);
+  if(conn?.open)try{conn.send({type:'name',player:playerSlot,name:savedNames[playerSlot].name});}catch{}
+ });
+ nameField.addEventListener('keydown',event=>{
+  event.stopPropagation();
+  if(event.key==='Enter'){event.preventDefault();nameField.blur();}
+ });
 
  function setConnBadge(state,text){
   const el=byId('roomBtn');
   el.classList.remove('ok','wait');
   if(state==='ok')el.classList.add('ok');
   else if(state==='wait')el.classList.add('wait');
-  byId('connText').textContent=text+(roomCode?' ['+roomCode+']':'');
+  connectionLabel=text;
+  byId('connText').textContent=tr(text)+(roomCode?' ['+roomCode+']':'');
  }
 
+ function updateControllerLabels(){
+  updatePlayerBadge();updateTiltUi();
+  byId('steerToggle').textContent=tr(steerLabel);byId('walkBtn').textContent=tr(walkLabel);
+  byId('connText').textContent=tr(connectionLabel)+(roomCode?' ['+roomCode+']':'');
+ }
  function currentSteer(){
   if(steerMode==='touch')return holds.steerR-holds.steerL;
-  return Number(tiltSteer.toFixed(3));
+  return Number(effectiveTilt().toFixed(3));
  }
 
  function buildPayload(){
@@ -717,15 +848,23 @@ button.active,button:active{
    if(conn!==c)return;
    reconnectDelay=1500;
    setConnBadge('ok','Connected');
-   try{c.send({type:'hello',player:playerSlot});}catch{}
+   try{
+    const saved=savedNames[playerSlot];
+    c.send({type:'hello',player:playerSlot,name:saved?.pending?saved.name:undefined});
+   }catch{}
    startSendLoop();
    sendInputNow();
   });
   c.on('data',msg=>{
-   if(!msg||typeof msg!=='object')return;
-   if(msg.type==='config'){
+   if(conn!==c||!msg||typeof msg!=='object')return;
+   if(msg.type==='name'&&msg.player===playerSlot&&typeof msg.name==='string')savePlayerName(msg.name,false);
+   else if(msg.type==='tiltSettings'){applyTiltSettings(msg);updateControllerLabels();}
+   else if(msg.type==='config'){
+    applyTiltSettings(msg);
     if(msg.player===1||msg.player===2)playerSlot=msg.player;
-    if(msg.color){bikeColor=msg.color;updatePlayerBadge();}
+    if(msg.color)bikeColor=msg.color;
+    if(typeof msg.name==='string')savePlayerName(msg.name,false);
+    updateControllerLabels();
     if(typeof msg.steerSensitivity==='number')config.steerSensitivity=msg.steerSensitivity;
     if(typeof msg.deadZone==='number')config.deadZone=msg.deadZone;
     if(typeof msg.tiltDeadZoneDeg==='number')config.tiltDeadZoneDeg=msg.tiltDeadZoneDeg;
@@ -739,7 +878,7 @@ button.active,button:active{
     byId('tSpeed').textContent=String(Math.round(msg.speed||0)).padStart(2,'0');
     byId('tNitro').style.width=Math.max(0,Math.min(100,(msg.nitro??1)*100))+'%';
     byId('tScore').textContent=String(msg.score||0);
-    if(byId('walkBtn'))byId('walkBtn').textContent=msg.walking?'BIKE':'WALK';
+    walkLabel=msg.walking?'BIKE':'WALK';byId('walkBtn').textContent=tr(walkLabel);
    }else if(msg.type==='event'){
     triggerVibrate(msg.event);
    }
