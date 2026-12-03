@@ -132,7 +132,53 @@ const HELMET_CAM={mode:3,height:2.11,forward:.12,bob:.026,bobHz:2.4,lean:.14,loo
 const RIDER={
  speedForTuck:32,idleSpeed:.6,idleBob:.008,idleHz:28,gasPitch:.055,brakePitch:.12,nitroTuck:.16,airLift:.14,landingDip:.12,landingRate:8,
  model:'models/rider.glb',loader:'vendor/three-r128/GLTFLoader.js',modelHeight:1.95,tvPoseHz:20,tuck:.34,lean:.24,headRate:15,shoulderRate:8,hipRate:4,arm:.47,leg:.51,runScale:1.65,hornTime:.55,throwTime:.65,throwGravity:12.9,throwSpeed:4.2,jointSpring:29,jointDamping:6,restTime:1,getUp:.55,returnTime:.9,mountTime:.5};
-const DRIFT={coastLoss:.067,wetGripLoss:.35,shoulderWidth:1.2,shakeHz:39,cornerSpeed:14,breakAngle:.065,grip:6,looseGrip:2.5,maxAngle:.58,fov:2,shake:.035,tvMotion:.3,minSpeed:9,minSteer:.22,decel:4.2,lean:.17,pointsPerSecond:8,smokeLife:.8,smokeInterval:.075};
+const DRIFT={
+ // Lateral grip & recovery (higher = tighter cornering and faster snap back to straight)
+ grip:16,             // old: 6     normal lateral grip so normal turns never slide
+ looseGrip:5.5,       // old: 2.5   lateral grip while drifting (controllable slide)
+ recovery:14,         // new        self-aligning rate back to straight line after drift
+ wetGripLoss:.3,      // old: .35   grip reduction on wet roads
+ // Drift entry & slip caps
+ minSpeed:10,         // old: 9     m/s (~36 km/h) minimum speed to drift
+ cornerSpeed:33,      // old: 14    m/s (~119 km/h) high-speed threshold for no-handbrake slide
+ minSteer:.25,        // old: .22   minimum steering input to initiate drift
+ breakAngle:.21,      // old: .065  rad (~12 deg) slip angle threshold to trigger slide
+ maxAngle:.46,        // old: .58   rad (~26.4 deg) max slip angle cap (25-30 deg)
+ // High-speed steering & handbrake tuning
+ highSpeedSteer:.16,  // old: .23   steering authority fraction at 100 km/h (prevents spinouts)
+ steerRate:2.1,       // old: 2.25  base steering yaw rate
+ handbrakeSteer:2.55, // old: 2.85  yaw rate when handbrake is pulled
+ decel:4.8,           // old: 4.2   handbrake deceleration (m/s^2)
+ coastLoss:.08,       // old: .067  speed bleed during slide
+ // Audio, particles & visual feedback
+ skidThreshold:.15,   // new        rad (~8.6 deg) slip required for skid sound, smoke & marks
+ soundFade:.045,      // new        seconds for skid audio fade-out when slide ends
+ shoulderWidth:1.2,   // old: 1.2   off-road shoulder threshold
+ shakeHz:39,          // old: 39    camera drift shake frequency
+ fov:1.6,             // old: 2     extra FOV degrees while drifting
+ shake:.028,          // old: .035  camera drift shake amplitude
+ tvMotion:.3,         // old: .3    TV mode drift shake scale
+ lean:.17,            // old: .17   visual drift yaw offset
+ pointsPerSecond:8,   // old: 8     drift score rate
+ smokeLife:.7,        // old: .8    smoke particle lifetime
+ smokeInterval:.075,  // old: .075  smoke emission interval
+ // Per-vehicle-class drift multipliers (cars/tractors drift less; bicycle does not drift)
+ vehicleScale:{bike:1,car:.55,tractor:.35,bicycle:0}
+};
+const COLLISION={
+ restitution:.25,          // bounce away from wall on impact (0.2-0.3)
+ headOnSpeedLoss:.78,      // speed fraction lost on a 90 deg head-on hit
+ glanceSpeedLoss:.06,      // speed fraction lost on a near-parallel scrape
+ slideFriction:.08,        // tangential speed damping on wall slide
+ minBounceSpeed:1.4,       // minimum bounce/slide speed (never zero/freeze)
+ bounceLockSeconds:.2,     // brief inward-throttle lock after bounce so gas doesn't re-ram wall
+ stuckNudgeSeconds:.8,     // nudge out along shortest way if blocked >= 0.8s
+ stuckTeleportSeconds:2.0, // move to nearest free spot if still stuck >= 2.0s
+ stuckMoveThreshold:1.1,   // movement rate (m/s) below which pressed drive counts as stuck
+ stuckBackwardNudge:1.35,  // metres nudged backward + away on stuck recovery
+ iterations:5,             // multi-obstacle resolution passes per substep
+ maxStepDistance:.15       // max metres per substep to prevent high-speed tunneling
+};
 const REPLAY={seconds:10,interval:1/30,slowRate:.55,minFlips:2,orbitRate:.35,distance:5.4,height:2.5};
 const AUDIO_MIX={
  assetTimeout:6000,
@@ -502,7 +548,7 @@ const SPEED_CONFIG={
  STEER_AT_SPEED:.23, // fraction of low-speed steering authority at 100 km/h
  FOV_BASE:59, FOV_BOOST:7, // vertical degrees at rest and extra degrees at full boost
  CAMERA_PULLBACK:1.4, CAMERA_RESPONSE_BOOST:5, // extra metres and tracking response at full boost
- MAX_STEP_DISTANCE:.18 // maximum metres travelled between collision checks
+ MAX_STEP_DISTANCE:COLLISION.maxStepDistance // maximum metres travelled between collision checks
 };
 // Stunt tuning. Distances are metres, time is seconds and angles here are degrees.
 const STUNT_CONFIG={
@@ -515,16 +561,16 @@ const STUNT_CONFIG={
 };
 // Bike multipliers apply to the speed and stunt settings above.
 const BIKES={
- Commuter:{speed:1,acceleration:1,steering:1,stunts:1,tankWidth:1,seatLength:1,sound:{idle:1380,redline:8200,filter:620,resonance:190,body:1.02,harmonics:.84},trim:[]},
- Sports:{speed:1.16,acceleration:1.22,steering:1.14,stunts:.96,tankWidth:1.3,seatLength:.85,sound:{idle:1740,redline:11600,filter:930,resonance:320,body:.82,harmonics:1.28},
+ Commuter:{speed:1,acceleration:1,steering:1,stunts:1,drift:1,vehicleClass:'bike',tankWidth:1,seatLength:1,sound:{idle:1380,redline:8200,filter:620,resonance:190,body:1.02,harmonics:.84},trim:[]},
+ Sports:{speed:1.16,acceleration:1.22,steering:1.14,stunts:.96,drift:1.1,vehicleClass:'bike',tankWidth:1.3,seatLength:.85,sound:{idle:1740,redline:11600,filter:930,resonance:320,body:.82,harmonics:1.28},
   trim:[['paint',0,1.14,-.75,.56,.32,.34,-.28],['#526a70',0,1.4,-.73,.46,.32,.055,-.49]]},
- Cruiser:{speed:.84,acceleration:.89,steering:.78,stunts:1.22,tankWidth:1.12,seatLength:1.32,sound:{idle:970,redline:6100,filter:400,resonance:133,body:1.24,harmonics:.65},
+ Cruiser:{speed:.84,acceleration:.89,steering:.78,stunts:1.22,drift:.75,vehicleClass:'bike',tankWidth:1.12,seatLength:1.32,sound:{idle:970,redline:6100,filter:400,resonance:133,body:1.24,harmonics:.65},
   trim:[['#554538',-.42,.82,.71,.23,.38,.55,0],['#554538',.42,.82,.71,.23,.38,.55,0],
    ['#c2c2b6',0,1.42,-.61,1.02,.055,.07,0]]},
- Bullet:{speed:.96,acceleration:.92,steering:.82,stunts:1.08,tankWidth:1.22,seatLength:1.24,sound:{idle:875,redline:5500,filter:325,resonance:108,body:1.38,harmonics:.49},
+ Bullet:{speed:.96,acceleration:.92,steering:.82,stunts:1.08,drift:.8,vehicleClass:'bike',tankWidth:1.22,seatLength:1.24,sound:{idle:875,redline:5500,filter:325,resonance:108,body:1.38,harmonics:.49},
   trim:[['#d9dfd6',0,1.15,-.84,.3,.26,.16,0],['#c6ccc4',-.32,.48,.67,.17,.96,.17,Math.PI/2],
    ['#242926',0,1.02,-.62,.86,.06,.06,0],['#cfd3cc',0,.72,-.68,.78,.28,.06,0]]},
- Scooter:{speed:.78,acceleration:.95,steering:1.28,stunts:1.24,tankWidth:.74,seatLength:1.15,sound:{idle:1830,redline:9100,filter:815,resonance:260,body:.71,harmonics:1.02},
+ Scooter:{speed:.78,acceleration:.95,steering:1.28,stunts:1.24,drift:.85,vehicleClass:'bike',tankWidth:.74,seatLength:1.15,sound:{idle:1830,redline:9100,filter:815,resonance:260,body:.71,harmonics:1.02},
   trim:[['paint',0,.95,-.52,.58,.68,.24,-.16],['paint',0,.56,.12,.56,.12,.92,0],
    ['#262c29',0,.62,.16,.48,.05,.72,0],['#e8e2ce',0,1.35,-.62,.28,.16,.14,0]]}
 };
@@ -1645,8 +1691,8 @@ function advanceTrails(dt){
  }
  dustWait-=dt;markWait-=dt;smokeWait-=dt;
  if(!enabled||walking||stunt.air||stunt.height>.1||stunt.crash)return;
- const surf=surfaceAt(p1.x,p1.z),kmh=Math.abs(velocity)*3.6;
- if(driftActive&&quality.particles&&smoke.length&&smokeWait<=0){
+ const surf=surfaceAt(p1.x,p1.z),kmh=Math.abs(velocity)*3.6,aboveSkid=Math.abs(stunt.slipAngle||0)>=DRIFT.skidThreshold;
+ if(driftActive&&aboveSkid&&quality.particles&&smoke.length&&smokeWait<=0){
   emitTrail(smoke,smokeCursor++,DRIFT.smokeLife);smokeWait=DRIFT.smokeInterval;
  }
  if(!driftActive&&quality.particles&&dustWait<=0){
@@ -1654,7 +1700,7 @@ function advanceTrails(dt){
   else if(surf.particles==='grass'&&grassPool.length&&kmh>10){emitTrail(grassPool,grassCursor++,FX.dustLife);dustWait=FX.dustInterval*.95;}
   else if(dust.length&&kmh>(surf.particles==='dirt'?10:FX.dustMinKmh)){emitTrail(dust,dustCursor++,FX.dustLife);dustWait=FX.dustInterval;}
  }
- if(marks.length&&markWait<=0&&(driftActive||(kmh>FX.skidMinKmh&&pressed('KeyB','KeyS','ArrowDown')))){
+ if(marks.length&&markWait<=0&&((driftActive&&aboveSkid)||(kmh>FX.skidMinKmh&&pressed('KeyB')&&aboveSkid))){
   emitTrail(marks,markCursor++,FX.skidLife);markWait=FX.skidInterval;
  }
 }
@@ -3889,11 +3935,12 @@ function riderAudio(r,s,slot,now,elapsedAudio,split,riding){
  }
  r.wasOnGas=gas;
  const speed=kmh/3.6,surf=surfaceAt(s.x,s.z),surfGravel=on&&!s.stunt.air&&(surf.sound==='gravel'||surf.sound==='wet');
- const slip=clamp(Math.abs(s.steer)*n.steerSlip+(input.brake||input.hand?n.brakeSlip:0)+Math.abs(s.stunt.slide||0)*n.driftSlip-n.skidThreshold,0,1);
+ const slipRad=Math.abs(s.stunt.slipAngle||0),aboveSkid=s.stunt.sliding&&slipRad>=DRIFT.skidThreshold;
+ const slip=aboveSkid?clamp((slipRad-DRIFT.skidThreshold)/(DRIFT.maxAngle-DRIFT.skidThreshold||1),0,1):0;
  const offroadSkid=surfGravel?clamp(speed/24,0,.45):0;
  const skid=on&&!s.stunt.air?Math.max(slip*clamp(speed/n.skidSpeed,0,1),offroadSkid*.45):0,wind=on?clamp(speed/n.windSpeed,0,1):0;
  const wet=on&&!s.stunt.air?(surf.sound==='wet'?clamp(speed/18,0,1):rainAmount*wind):0,tyreSample=updateTyres(r,s,input.hand,on,speed,now),sampled=syncRiderSamples(r,rev,tyreSample?0:skid,now);
- audioTarget(r.skid.gain.gain,sampled.skid||tyreSample?0:skid*n.skidGain,now);
+ audioTarget(r.skid.gain.gain,sampled.skid||tyreSample?0:skid*n.skidGain,now,skid>0?AUDIO_MIX.smoothing:DRIFT.soundFade);
  audioTarget(r.wind.gain.gain,wind*wind*n.windGain,now);audioTarget(r.wind.filter.frequency,n.windHz+wind*n.windOpenHz,now);
  audioTarget(r.wet.gain.gain,wet*n.wetGain,now);
  audioTarget(r.nitro.gain.gain,boost?n.boostGain:0,now);audioTarget(r.flutter,boost?n.boostHz*n.flutterGain:0,now);
@@ -4023,8 +4070,9 @@ function syncRiderSamples(r,rev,skid,now){
 function updateTyres(r,s,hand,on,speed,now){
  const t=r.tyres;if(!t)return false;
  const p=AUDIO_MIX.samples,surf=surfaceAt(s.x,s.z),offroadRoll=on&&!s.stunt.air&&surf.sound!=='dry'&&speed>4;
- const active=on&&!s.stunt.air&&(!!s.stunt.sliding||offroadRoll);
- const amount=active?(s.stunt.sliding?clamp(Math.abs(s.stunt.slipAngle)/DRIFT.maxAngle,0,1):clamp(speed/24,0,.5)):0;
+ const slipRad=Math.abs(s.stunt.slipAngle||0),slidingNow=!!s.stunt.sliding&&slipRad>=DRIFT.skidThreshold;
+ const active=on&&!s.stunt.air&&(slidingNow||offroadRoll);
+ const amount=active?(slidingNow?clamp((slipRad-DRIFT.skidThreshold)/(DRIFT.maxAngle-DRIFT.skidThreshold||1),0,1):clamp(speed/24,0,.5)):0;
  function shot(key){
   if(t.shots.size>=p.maxShots)return;
   const buffer=t.buffers[key],ctx=engine.context;
@@ -4036,12 +4084,13 @@ function updateTyres(r,s,hand,on,speed,now){
   source.onended=()=>{source.disconnect();gain.disconnect();t.shots.delete(source);};source.start(now);if(!buffer)source.stop(now+.08);
  }
  if(on&&hand&&!t.hand)shot('hand');
- if(s.stunt.sliding&&!t.active)shot('start');else if(!s.stunt.sliding&&t.active&&on&&!s.stunt.air)shot('chirp');
- t.hand=on&&hand;t.active=on&&!s.stunt.air&&!!s.stunt.sliding;
+ if(slidingNow&&!t.active)shot('start');else if(!slidingNow&&t.active&&on&&!s.stunt.air)shot('chirp');
+ t.hand=on&&hand;t.active=on&&!s.stunt.air&&slidingNow;
  const surface=(rainAmount>p.wetThreshold||surf.sound==='wet')?'wet':surf.sound;
  const selected=t.loops[surface];
  for(const loop of Object.values(t.loops)){
-  audioTarget(loop.gain,loop===selected?amount*p.skidGain:0,now);
+  const targetGain=loop===selected?amount*p.skidGain:0;
+  audioTarget(loop.gain,targetGain,now,targetGain>0?AUDIO_MIX.smoothing:DRIFT.soundFade);
   audioTarget(loop.source.playbackRate,mix(...p.rate,clamp(speed/35,0,1)),now);
  }
  audioTarget(t.filter.frequency,mix(...p.filterHz,amount),now);return active&&!!selected;
@@ -4786,11 +4835,12 @@ function groundPitch(s){
  const dx=Math.sin(s.heading),dz=-Math.cos(s.heading);
  return Math.atan2(roadHeight(s.x+dx,s.z+dz)-roadHeight(s.x-dx,s.z-dz),2);
 }
-function resolveBikeObstacles(s,angle,travel,bikeY){
+const _hitNorms=Array.from({length:8},()=>({nx:0,nz:0}));
+function resolveBikeObstacles(s,angle,travel,bikeY,dt=.016){
  const sinH=Math.sin(angle),cosH=Math.cos(angle);
  const bikeBot=bikeY-.15,bikeTop=bikeY+1.45;
- let hitCount=0,bestNx=0,bestNz=0,bestPen=0;
- for(let iter=0;iter<4;iter++){
+ let hitCount=0,normCount=0,bestNx=0,bestNz=0,bestPen=0;
+ for(let iter=0;iter<COLLISION.iterations;iter++){
   let any=false;
   for(let oi=0;oi<bikeCollisionOffsets.length;oi++){
    const off=bikeCollisionOffsets[oi],px=s.x+sinH*off,pz=s.z-cosH*off;
@@ -4806,31 +4856,81 @@ function resolveBikeObstacles(s,angle,travel,bikeY){
      if(o.top-o.bottom<=.25||bikeTop<o.bottom||bikeBot>o.top)continue;
      const rad=o.kind==='car'?.36:o.kind==='pole'?.32:.40;
      if(!resolveCircleObstacle(px,pz,rad,o,_colRes))continue;
-     s.x+=_colRes.nx*_colRes.pen;s.z+=_colRes.nz*_colRes.pen;
+     const push=_colRes.pen+.006;
+     s.x+=_colRes.nx*push;s.z+=_colRes.nz*push;
      any=true;hitCount++;
      if(_colRes.pen>bestPen){bestPen=_colRes.pen;bestNx=_colRes.nx;bestNz=_colRes.nz;}
+     let dup=false;
+     for(let ni=0;ni<normCount;ni++)if(_hitNorms[ni].nx*_colRes.nx+_hitNorms[ni].nz*_colRes.nz>.92){dup=true;break;}
+     if(!dup&&normCount<_hitNorms.length){_hitNorms[normCount].nx=_colRes.nx;_hitNorms[normCount].nz=_colRes.nz;normCount++;}
     }
    }
   }
   if(!any)break;
  }
  if(hitCount>0){
-  const len=Math.hypot(bestNx,bestNz)||1;
-  bestNx/=len;bestNz/=len;
-  const vx=Math.sin(travel)*s.velocity,vz=-Math.cos(travel)*s.velocity;
-  const vn=vx*bestNx+vz*bestNz;
-  if(vn<0){
-   const tx=vx-vn*bestNx,tz=vz-vn*bestNz;
-   const impact=-vn;
-   const scale=impact>4.5?clamp(1-impact*.014,.72,.96):.985;
+  const speedBefore=Math.abs(s.velocity);
+  let vx=Math.sin(travel)*s.velocity,vz=-Math.cos(travel)*s.velocity;
+  let maxImpact=0,inwardAny=false;
+  for(let ni=0;ni<normCount;ni++){
+   const nx=_hitNorms[ni].nx,nz=_hitNorms[ni].nz,vn=vx*nx+vz*nz;
+   if(vn<0){
+    inwardAny=true;
+    if(-vn>maxImpact)maxImpact=-vn;
+    // Remove inward component and apply outward restitution bounce (0.2-0.3)
+    const bounce=COLLISION.restitution;
+    vx-=(1+bounce)*vn*nx;
+    vz-=(1+bounce)*vn*nz;
+   }
+  }
+  if(inwardAny){
+   const initialHit=(s.impactCooldown||0)<=0;
+   const headOn=clamp(maxImpact/(speedBefore||1),0,1);
    const fx=Math.sin(angle),fz=-Math.cos(angle);
-   const proj=(tx*fx+tz*fz)*scale;
-   if(Math.abs(proj)>.3)s.velocity=proj;
-   else s.velocity=Math.sign(s.velocity||1)*Math.max(.55,Math.abs(s.velocity)*.35);
-   if(impact>5&&(s.hitFxCooldown||0)<=0){
-    s.hitFxCooldown=.28;
-    s.stunt.shake=Math.max(s.stunt.shake,Math.min(cfg.shakeSeconds,impact*.012));
-    if(s===p1)effect('impact');
+   if(initialHit){
+    s.impactCooldown=.18;
+    const speedLoss=mix(COLLISION.glanceSpeedLoss,COLLISION.headOnSpeedLoss,headOn*headOn);
+    const vMag=Math.hypot(vx,vz);
+    const targetSpeed=Math.max(COLLISION.minBounceSpeed,Math.min(vMag,speedBefore*(1-speedLoss)));
+    if(vMag>1e-4){vx*=targetSpeed/vMag;vz*=targetSpeed/vMag;}
+    const proj=vx*fx+vz*fz;
+    if(headOn>.85){
+     const bounceSign=proj!==0?Math.sign(proj):-Math.sign(s.velocity||1);
+     s.velocity=bounceSign*Math.max(COLLISION.minBounceSpeed,speedBefore*COLLISION.restitution);
+     s.x+=bestNx*.06;s.z+=bestNz*.06;
+     if(bounceSign<0){s.bounceLock=COLLISION.bounceLockSeconds;s.bounceNx=bestNx;s.bounceNz=bestNz;}
+    }else{
+     const slideSign=proj>=0?1:-1;
+     const hitMag=Math.hypot(vx,vz);
+     s.velocity=slideSign*Math.max(COLLISION.minBounceSpeed,hitMag*(1-COLLISION.slideFriction));
+     if(hitMag>.5&&s.velocity>0){
+      const tanYaw=Math.atan2(vx,-vz);
+      const dYaw=Math.atan2(Math.sin(tanYaw-s.heading),Math.cos(tanYaw-s.heading));
+      s.heading+=clamp(dYaw*.72,-.65,.65);
+     }
+    }
+    if(maxImpact>5&&(s.hitFxCooldown||0)<=0){
+     s.hitFxCooldown=.28;
+     s.stunt.shake=Math.max(s.stunt.shake,Math.min(cfg.shakeSeconds,maxImpact*.012));
+     if(s===p1)effect('impact');
+    }
+   }else{
+    // Continuous wall scrape: align gently and preserve tangent velocity over dt
+    let svx=Math.sin(travel)*s.velocity,svz=-Math.cos(travel)*s.velocity;
+    for(let ni=0;ni<normCount;ni++){
+     const nx=_hitNorms[ni].nx,nz=_hitNorms[ni].nz,svn=svx*nx+svz*nz;
+     if(svn<0){svx-=svn*nx;svz-=svn*nz;}
+    }
+    const sTan=Math.hypot(svx,svz),sProj=svx*fx+svz*fz;
+    if(sTan>.5&&s.velocity>0){
+     const tanYaw=Math.atan2(svx,-svz);
+     const dYaw=Math.atan2(Math.sin(tanYaw-s.heading),Math.cos(tanYaw-s.heading));
+     s.heading+=dYaw*(1-Math.exp(-18*dt));
+    }
+    if(sTan>=COLLISION.minBounceSpeed){
+     const sSign=Math.abs(sProj)>.05?Math.sign(sProj):Math.sign(s.velocity||1);
+     s.velocity=sSign*sTan*Math.max(.5,1-COLLISION.slideFriction*dt*2);
+    }else if(headOn<=.85)s.velocity=Math.sign(s.velocity||1)*COLLISION.minBounceSpeed;
    }
   }
  }
@@ -4847,7 +4947,7 @@ function steppedAirFor(s,inp,dt,slot=1){
  s.stunt.yaw+=airTurnFor(s,2,inp.steer,dt,'RIGHT SPIN','LEFT SPIN');
  const angle=s.heading+s.stunt.yaw;
  s.x+=Math.sin(s.heading)*s.velocity*dt;s.z-=Math.cos(s.heading)*s.velocity*dt;
- resolveBikeObstacles(s,angle,s.heading,roadHeight(s.x,s.z)+s.stunt.height);
+ resolveBikeObstacles(s,angle,s.heading,roadHeight(s.x,s.z)+s.stunt.height,dt);
  s.stunt.height+=s.stunt.vy*dt-cfg.gravity*dt*dt/2;s.stunt.vy-=cfg.gravity*dt;
  const r=rampAt(s.x,s.z),floor=r?rampHeight(r,rampDistance(r,s.x,s.z)):0;
  const wheelBottom=s.stunt.height+pivotY+(.42-pivotY)*Math.cos(s.stunt.pitch)*Math.cos(s.stunt.roll)
@@ -5155,10 +5255,13 @@ function moveBikeFor(s,inp,dt,clockRate,slot=1){
   const turn=inp.steer;
   const wet=FEATURES.weather?rainAmount:0;
   const surf=surfaceAt(s.x,s.z);
+  const vClassScale=DRIFT.vehicleScale[selectedBike.vehicleClass||'bike']??1;
+  const driftScale=(selectedBike.drift??1)*vClassScale;
   const brakeDecel=mix(12,12*WEATHER.rain.brakeScale,wet)*mix(.75,1,surf.grip);
   const st=s.stunt,previousX=s.x,previousZ=s.z;
-  const fast=FEATURES.drift&&s.velocity>=DRIFT.minSpeed&&Math.abs(turn)>=DRIFT.minSteer;
-  const sliding=fast&&(inp.hand||(s.velocity>=DRIFT.cornerSpeed&&Math.abs(st.slipAngle||0)>=DRIFT.breakAngle));
+  const fast=FEATURES.drift&&driftScale>0&&s.velocity>=DRIFT.minSpeed&&Math.abs(turn)>=DRIFT.minSteer;
+  const hardCorner=s.velocity>=DRIFT.cornerSpeed&&Math.abs(turn)>=.85&&Math.abs(st.slipAngle||0)>=DRIFT.breakAngle;
+  const sliding=fast&&(inp.hand||hardCorner);
   const wasSliding=st.sliding;st.sliding=sliding;
   if(sliding)st.driftPoints=(st.driftPoints||0)+Math.abs(turn*s.velocity)*dt*DRIFT.pointsPerSecond;
   if(!sliding&&wasSliding)bankDrift(s);
@@ -5167,46 +5270,59 @@ function moveBikeFor(s,inp,dt,clockRate,slot=1){
   const gripScale=mix(1,WEATHER.rain.gripScale,wet)*surf.grip;
   const maxNormal=SPEED_CONFIG.MAX_SPEED*selectedBike.speed/3.6*surf.maxSpeed;
   const maxNitro=SPEED_CONFIG.NITRO_SPEED*selectedBike.speed/3.6*mix(1,surf.maxSpeed,.5);
-  if(inp.hand)s.velocity=Math.sign(s.velocity)*Math.max(0,Math.abs(s.velocity)-handDecel*dt);
-  else if(inp.brake)s.velocity=Math.max(-4.7,s.velocity-(s.velocity>0?brakeDecel:3.4)*dt);
-  else if(boosting)s.velocity=Math.min(maxNitro,s.velocity+SPEED_CONFIG.NITRO_ACCELERATION*selectedBike.acceleration*surf.accel*dt);
+  s.bounceLock=Math.max(0,(s.bounceLock||0)-dt);
+  s.impactCooldown=Math.max(0,(s.impactCooldown||0)-dt);
+  const fxH=Math.sin(s.heading),fzH=-Math.cos(s.heading);
+  const throttleIntoWall=s.bounceLock>0&&(fxH*(s.bounceNx||0)+fzH*(s.bounceNz||0))<-.3;
+  if(inp.hand&&!inp.brake)s.velocity=Math.sign(s.velocity)*Math.max(0,Math.abs(s.velocity)-handDecel*dt);
+  else if(inp.brake)s.velocity=Math.max(-5.2,s.velocity-(s.velocity>0?brakeDecel:3.8)*dt);
+  else if(boosting&&!throttleIntoWall)s.velocity=Math.min(maxNitro,s.velocity+SPEED_CONFIG.NITRO_ACCELERATION*selectedBike.acceleration*surf.accel*dt);
   else if(s.velocity>maxNormal)s.velocity=Math.max(maxNormal,s.velocity-SPEED_CONFIG.BOOST_COAST_DOWN*dt);
-  else if(inp.gas)s.velocity=Math.min(maxNormal,s.velocity+(s.velocity<0?10:SPEED_CONFIG.ACCELERATION*selectedBike.acceleration*surf.accel)*dt);
+  else if(inp.gas&&!throttleIntoWall)s.velocity=Math.min(maxNormal,s.velocity+(s.velocity<0?10:SPEED_CONFIG.ACCELERATION*selectedBike.acceleration*surf.accel)*dt);
   else s.velocity=Math.sign(s.velocity)*Math.max(0,Math.abs(s.velocity)-(1.5+surf.drag+.055*Math.abs(s.velocity))*dt);
   if(surf.drag>0&&Math.abs(s.velocity)>2)s.velocity-=Math.sign(s.velocity)*surf.drag*.35*dt;
   s.steer=mix(s.steer,turn,1-Math.exp(-(11-wet*6)*dt));
-  const strength=clamp(Math.abs(s.velocity)/3,0,1)/(1+(1/SPEED_CONFIG.STEER_AT_SPEED-1)*Math.abs(s.velocity)*3.6/SPEED_CONFIG.MAX_SPEED);
-  const angle=s.heading+s.steer*Math.sign(s.velocity)*strength*gripScale*selectedBike.steering*(inp.hand?2.85:2.25)*dt;
+  const steerHigh=DRIFT.highSpeedSteer;
+  const strength=clamp(Math.abs(s.velocity)/3,0,1)/(1+(1/steerHigh-1)*clamp(Math.abs(s.velocity)*3.6/SPEED_CONFIG.MAX_SPEED,0,1.2));
+  const steerDir=s.velocity>=0?1:-1;
+  const angle=s.heading+s.steer*steerDir*strength*gripScale*selectedBike.steering*(inp.hand&&sliding?DRIFT.handbrakeSteer:DRIFT.steerRate)*dt;
   if(sliding&&!inp.hand)s.velocity*=Math.exp(-DRIFT.coastLoss*dt);
+  const slipCap=DRIFT.maxAngle*driftScale;
   const lag=(st.slipAngle||0)-(angle-s.heading);
-  const desired=sliding?-turn*DRIFT.maxAngle:0;
-  const lateral=FEATURES.drift?mix(lag,desired,1-Math.exp(-(sliding?DRIFT.looseGrip:DRIFT.grip)*(1-wet*DRIFT.wetGripLoss)*surf.grip*dt)):0;
+  const desired=sliding?-turn*slipCap:0;
+  const latRate=(sliding?DRIFT.looseGrip:(wasSliding||Math.abs(lag)>.04?DRIFT.recovery:DRIFT.grip))*(1-wet*DRIFT.wetGripLoss)*surf.grip;
+  const lateral=FEATURES.drift&&driftScale>0?mix(lag,desired,1-Math.exp(-latRate*dt)):0;
   s.hitFxCooldown=Math.max(0,(s.hitFxCooldown||0)-dt);
-  const travel=angle+clamp(lateral,-DRIFT.maxAngle,DRIFT.maxAngle);
+  const travel=angle+clamp(lateral,-slipCap,slipCap);
   s.x+=Math.sin(travel)*s.velocity*dt;s.z-=Math.cos(travel)*s.velocity*dt;s.heading=angle;
-  const col=resolveBikeObstacles(s,angle,travel,roadHeight(s.x,s.z)+st.height);
+  const col=resolveBikeObstacles(s,angle,travel,roadHeight(s.x,s.z)+st.height,dt);
   const clear=col.hitCount===0;
   const vx=s.x-previousX,vz=s.z-previousZ,moved=Math.hypot(vx,vz);
-  if((inp.gas||inp.brake)&&col.hitCount>0&&moved<.75*dt){
+  if((inp.gas||inp.brake)&&col.hitCount>0&&moved<COLLISION.stuckMoveThreshold*dt){
    s.stuckTime=(s.stuckTime||0)+dt;
-   if(s.stuckTime>=WORLD.stuckTeleportSeconds){
+   if(s.stuckTime>=COLLISION.stuckTeleportSeconds){
     const free=findNearestFreeSpot(s.x,s.z,s.heading,2,24,2);
     if(free){s.x=free[0];s.z=free[1];}
     else resetToRoad(slot);
     s.stuckTime=0;s.nudgedThisStuck=false;
     if(s===p1){triggerUnstuckFlash();showToast('Unstuck!');}
-   }else if(s.stuckTime>=WORLD.stuckNudgeSeconds&&!s.nudgedThisStuck){
-    const free=findNearestFreeSpot(s.x,s.z,s.heading,1,3,.8);
+   }else if(s.stuckTime>=COLLISION.stuckNudgeSeconds&&!s.nudgedThisStuck){
+    const free=findNearestFreeSpot(s.x,s.z,s.heading,.8,3.6,.7);
     if(free){s.x=free[0];s.z=free[1];}
-    else{s.x+=col.nx*WORLD.unstuckNudge;s.z+=col.nz*WORLD.unstuckNudge;}
+    else{
+     s.x+=col.nx*COLLISION.stuckBackwardNudge-fxH*(COLLISION.stuckBackwardNudge*.5);
+     s.z+=col.nz*COLLISION.stuckBackwardNudge-fzH*(COLLISION.stuckBackwardNudge*.5);
+    }
+    if(inp.gas)s.velocity=-Math.max(COLLISION.minBounceSpeed,2.4);
     s.nudgedThisStuck=true;
    }
-  }else if(moved>1.4*dt||(!inp.gas&&!inp.brake)){
+  }else if(moved>1.5*dt||(!inp.gas&&!inp.brake)){
    s.stuckTime=Math.max(0,(s.stuckTime||0)-dt*3);
-   if(s.stuckTime<.5)s.nudgedThisStuck=false;
+   if(s.stuckTime<.3)s.nudgedThisStuck=false;
   }
-  st.slipAngle=clear&&s.velocity>1&&moved>.00001?Math.atan2(vx*Math.cos(angle)+vz*Math.sin(angle),vx*Math.sin(angle)-vz*Math.cos(angle)):0;
-  st.slide=st.sliding?clamp(st.slipAngle/DRIFT.maxAngle,-1,1):0;
+  const rawSlip=clear&&driftScale>0&&s.velocity>1&&moved>.00001?Math.atan2(vx*Math.cos(angle)+vz*Math.sin(angle),vx*Math.sin(angle)-vz*Math.cos(angle)):0;
+  st.slipAngle=clamp(rawSlip,-slipCap,slipCap);
+  st.slide=st.sliding&&slipCap>0?clamp(st.slipAngle/slipCap,-1,1):0;
   if(slot===1)driftSlip=st.slide;
   else if(st.sliding&&tvParticles()&&quality.particles){
    st.trailWait=(st.trailWait||0)-dt;
