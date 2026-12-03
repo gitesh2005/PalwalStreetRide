@@ -138,6 +138,55 @@ button.active,button:active{
  display:grid;
  place-items:center;
 }
+.wheel-panel{
+ flex:1;
+ min-height:0;
+ display:grid;
+ place-items:center;
+ container-type:size;
+}
+.steering-wheel{
+ position:relative;
+ width:min(100cqw,100cqh,280px);
+ aspect-ratio:1;
+ border-radius:50%;
+ cursor:grab;
+ touch-action:none;
+}
+.steering-wheel.grabbed{cursor:grabbing}
+.wheel-face{
+ position:absolute;
+ inset:4%;
+ border-radius:50%;
+ pointer-events:none;
+ transform:rotate(var(--wheel-angle,0deg));
+}
+.steering-wheel:not(.grabbed) .wheel-face{transition:transform .16s ease-out}
+.wheel-rim{
+ position:absolute;
+ inset:0;
+ border-radius:50%;
+ background:repeating-conic-gradient(#25312b 0deg 3deg,#3b4940 3deg 6deg);
+ border:2px solid #68776c;
+ box-shadow:0 3px 9px #0009,inset 0 0 10px #000a;
+ mask:radial-gradient(transparent 55%,#000 56%);
+}
+.wheel-spoke,.wheel-hub,.wheel-marker{position:absolute;pointer-events:none}
+.wheel-spoke{
+ background:linear-gradient(#697971,#37443d);
+ border:1px solid #829188;
+}
+.wheel-spoke-cross{top:44%;left:9%;width:82%;height:13%}
+.wheel-spoke-down{top:50%;left:45%;width:10%;height:41%}
+.wheel-hub{
+ inset:34%;
+ border-radius:50%;
+ background:radial-gradient(circle at 50% 25%,#43534a,#1d2924 75%);
+ border:2px solid #829188;
+ box-shadow:0 2px 5px #0009;
+}
+.wheel-marker{top:1%;left:48%;width:4%;height:10%;border-radius:4px;background:#ffd479}
+@media(prefers-reduced-motion:reduce){.steering-wheel:not(.grabbed) .wheel-face{transition:none}}
 .tilt-panel{
  flex:1;
  min-height:0;
@@ -342,6 +391,8 @@ button.active,button:active{
    <button type="button" class="btn-mini" data-action="camera">CAM (C)</button>
    <button type="button" class="btn-mini" data-action="helmet" id="helmetCamBtn">HELMET CAM</button>
    <button type="button" class="btn-mini" data-action="time">TIME (T)</button>
+   <button type="button" class="btn-mini" data-action="radioNext">RADIO NEXT</button>
+   <button type="button" class="btn-mini" data-action="radioOff">RADIO OFF</button>
    <button type="button" class="btn-mini" data-action="pause">PAUSE</button>
    <button type="button" class="btn-mini" data-action="restart">RESTART</button>
 <details id="phoneSettings">
@@ -369,6 +420,17 @@ button.active,button:active{
    <div id="touchSteer" class="steer-buttons" hidden>
     <button type="button" class="btn-steer" data-hold="steerL" aria-label="Steer left">&#9664;</button>
     <button type="button" class="btn-steer" data-hold="steerR" aria-label="Steer right">&#9654;</button>
+   </div>
+   <div id="wheelPanel" class="wheel-panel" hidden>
+    <div id="steeringWheel" class="steering-wheel" role="slider" tabindex="0" aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+     <div class="wheel-face" aria-hidden="true">
+      <div class="wheel-spoke wheel-spoke-cross"></div>
+      <div class="wheel-spoke wheel-spoke-down"></div>
+      <div class="wheel-rim"></div>
+      <div class="wheel-hub"></div>
+      <div class="wheel-marker"></div>
+     </div>
+    </div>
    </div>
   </section>
 
@@ -429,6 +491,9 @@ button.active,button:active{
  "Player 2": "खिलाड़ी 2",
  "Steer: Tilt": "मोड़ें: झुकाव",
  "Steer: Touch": "मोड़ें: स्पर्श",
+ "Steer: Wheel": "मोड़ें: स्टीयरिंग व्हील",
+ "Steering wheel": "स्टीयरिंग व्हील",
+ "Drag the wheel to steer": "मोड़ने के लिए व्हील घुमाएँ",
  "Connecting...": "जुड़ रहे हैं…",
  "Connected": "जुड़ा है",
  "Disconnected": "कनेक्शन टूटा",
@@ -444,6 +509,8 @@ button.active,button:active{
  "BIKE": "बाइक",
  "CAM (C)": "कैमरा (C)",
  "TIME (T)": "समय (T)",
+ "RADIO NEXT": "अगला स्टेशन",
+ "RADIO OFF": "रेडियो बंद",
  "PAUSE": "रोकें",
  "RESTART": "फिर शुरू",
  "KM/H": "किमी/घं",
@@ -466,8 +533,6 @@ button.active,button:active{
  "Tilt needs HTTPS — using touch buttons": "झुकाव के लिए HTTPS चाहिए। स्पर्श बटन चालू हैं।",
  "Gyroscope unavailable — using touch buttons": "जाइरोस्कोप उपलब्ध नहीं है। स्पर्श बटन चालू हैं।",
  "Tap Enable Tilt for gyroscope permission": "जाइरोस्कोप की अनुमति के लिए झुकाव चालू करें दबाएँ",
- "Tilt needs HTTPS (Netlify) — touch only on HTTP": "झुकाव के लिए HTTPS चाहिए। HTTP पर स्पर्श बटन चलेंगे।",
- "Gyroscope unavailable on this device": "इस फ़ोन पर जाइरोस्कोप उपलब्ध नहीं है",
  "Gyroscope timed out — switched to touch": "जाइरोस्कोप से संकेत नहीं मिला। स्पर्श बटन चालू हैं।",
  "Permission denied — using touch buttons": "अनुमति नहीं मिली। स्पर्श बटन चालू हैं।",
  "Centred": "केंद्र तय हुआ",
@@ -603,7 +668,71 @@ button.active,button:active{
   });
  }
 
- // Steering: Tilt (DeviceOrientationEvent) with automatic Touch fallback.
+ // Wheel steering uses the angle swept around the center of the control.
+ const wheel=byId('steeringWheel');
+ const wheelMaxDeg=90;
+ let wheelPointer=null;
+ let wheelKey=null;
+ let wheelLastDeg=null;
+ let wheelTurnDeg=0;
+
+ function wheelPointerDeg(e){
+  const rect=wheel.getBoundingClientRect();
+  const x=e.clientX-(rect.left+rect.width/2);
+  const y=e.clientY-(rect.top+rect.height/2);
+  if(Math.hypot(x,y)<rect.width*.12)return null;
+  return Math.atan2(y,x)*180/Math.PI;
+ }
+
+ function setWheelTurn(deg){
+  wheelTurnDeg=Math.max(-wheelMaxDeg,Math.min(wheelMaxDeg,deg));
+  wheel.style.setProperty('--wheel-angle',`${wheelTurnDeg}deg`);
+  wheel.setAttribute('aria-valuenow',String(Math.round(wheelTurnDeg/wheelMaxDeg*100)));
+ }
+
+ function releaseWheel(){
+  if(wheelPointer===null&&wheelKey===null)return;
+  const pointer=wheelPointer;
+  wheelPointer=null;
+  wheelKey=null;
+  wheelLastDeg=null;
+  wheel.classList.remove('grabbed');
+  setWheelTurn(0);
+  if(pointer!==null&&wheel.hasPointerCapture(pointer))wheel.releasePointerCapture(pointer);
+  sendInputNow();
+ }
+
+ wheel.addEventListener('pointerdown',e=>{
+  if(steerMode!=='wheel'||wheelPointer!==null||wheelKey!==null||e.button!==0)return;
+  e.preventDefault();
+  requestWakeLock();
+  wheel.setPointerCapture(e.pointerId);
+  wheelPointer=e.pointerId;
+  wheelLastDeg=wheelPointerDeg(e);
+  wheel.classList.add('grabbed');
+ });
+ wheel.addEventListener('pointermove',e=>{
+  if(e.pointerId!==wheelPointer)return;
+  const deg=wheelPointerDeg(e);
+  if(deg!==null&&wheelLastDeg!==null)setWheelTurn(wheelTurnDeg+wrapDeg(deg-wheelLastDeg));
+  wheelLastDeg=deg;
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  wheel.addEventListener(type,e=>{if(e.pointerId===wheelPointer)releaseWheel();});
+ }
+ wheel.addEventListener('keydown',e=>{
+  if(wheelPointer!==null||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+  e.preventDefault();
+  wheelKey=e.key;
+  setWheelTurn(e.key==='ArrowLeft'?-wheelMaxDeg:wheelMaxDeg);
+  sendInputNow();
+ });
+ wheel.addEventListener('keyup',e=>{if(e.key===wheelKey)releaseWheel();});
+ wheel.addEventListener('blur',releaseWheel);
+ window.addEventListener('blur',releaseWheel);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseWheel();});
+
+ // Tilt steering uses the motion sensor with automatic Touch fallback.
  let steerMode='tilt';
  let gyroAvailable=false;
  let gyroListenerAttached=false;
@@ -653,33 +782,38 @@ button.active,button:active{
  }
 
  function attachGyro(){
-  if(gyroListenerAttached)return;
-  gyroListenerAttached=true;
-  window.addEventListener('deviceorientation',handleDeviceOrientation);
+  if(!gyroListenerAttached){
+   gyroListenerAttached=true;
+   window.addEventListener('deviceorientation',handleDeviceOrientation);
+  }
+  if(gyroAvailable)return;
   if(gyroTimeout)clearTimeout(gyroTimeout);
   gyroTimeout=setTimeout(()=>{
-   if(!gyroAvailable){
+   gyroTimeout=null;
+   if(!gyroAvailable&&steerMode==='tilt'){
     fallbackToTouch('Gyroscope unavailable — using touch buttons');
    }
   },1300);
  }
 
  function setSteerMode(nextMode,note=''){
+  if(nextMode!==steerMode)releaseWheel();
   steerMode=nextMode;
   const isTilt=nextMode==='tilt';
+  const isWheel=nextMode==='wheel';
   byId('tiltPanel').hidden=!isTilt;
-  byId('touchSteer').hidden=isTilt;
-  steerLabel=isTilt?'Steer: Tilt':'Steer: Touch';byId('steerToggle').textContent=tr(steerLabel);
-  if(note)byId('steerNote').textContent=tr(note);
-  else if(!isTilt&&!gyroAvailable&&!window.isSecureContext)byId('steerNote').textContent=tr('Tilt needs HTTPS — using touch buttons');
-  else if(isTilt)byId('steerNote').textContent='';
+  byId('touchSteer').hidden=nextMode!=='touch';
+  byId('wheelPanel').hidden=!isWheel;
+  steerLabel=isTilt?'Steer: Tilt':isWheel?'Steer: Wheel':'Steer: Touch';
+  byId('steerToggle').textContent=tr(steerLabel);
+  byId('steerNote').textContent=tr(isWheel?'Drag the wheel to steer':note);
   if(!isTilt)tiltSteer=0;
   sendInputNow();
  }
 
  function fallbackToTouch(reason){
   gyroAvailable=false;
-  setSteerMode('touch',reason);
+  if(steerMode==='tilt')setSteerMode('touch',reason);
  }
 
  function initGyro(){
@@ -693,8 +827,7 @@ button.active,button:active{
   }
   if(typeof DeviceOrientationEvent.requestPermission==='function'){
    byId('enableTiltBtn').hidden=false;
-   byId('steerNote').textContent=tr('Tap Enable Tilt for gyroscope permission');
-   setSteerMode('tilt');
+   setSteerMode('tilt','Tap Enable Tilt for gyroscope permission');
   }else{
    byId('enableTiltBtn').hidden=true;
    setSteerMode('tilt');
@@ -732,24 +865,16 @@ button.active,button:active{
 
  byId('steerToggle').addEventListener('click',()=>{
   requestWakeLock();
-  if(steerMode==='tilt'){
-   setSteerMode('touch',gyroAvailable?'':'Touch steering active');
+  if(steerMode==='wheel'){
+   setSteerMode('touch');
+  }else if(steerMode==='tilt'||!window.isSecureContext||typeof DeviceOrientationEvent==='undefined'){
+   setSteerMode('wheel');
+  }else if(typeof DeviceOrientationEvent.requestPermission==='function'&&!gyroAvailable){
+   byId('enableTiltBtn').hidden=false;
+   setSteerMode('tilt','Tap Enable Tilt for gyroscope permission');
   }else{
-   if(!window.isSecureContext){
-    byId('steerNote').textContent=tr('Tilt needs HTTPS (Netlify) — touch only on HTTP');
-    return;
-   }
-   if(typeof DeviceOrientationEvent==='undefined'){
-    byId('steerNote').textContent=tr('Gyroscope unavailable on this device');
-    return;
-   }
-   if(typeof DeviceOrientationEvent.requestPermission==='function'&&!gyroAvailable){
-    byId('enableTiltBtn').hidden=false;
-    setSteerMode('tilt','Tap Enable Tilt for motion access');
-    return;
-   }
    setSteerMode('tilt');
-   if(!gyroListenerAttached)attachGyro();
+   attachGyro();
   }
  });
 
@@ -779,10 +904,12 @@ button.active,button:active{
  function updateControllerLabels(){
   updatePlayerBadge();updateTiltUi();
   byId('steerToggle').textContent=tr(steerLabel);byId('walkBtn').textContent=tr(walkLabel);
+  if(steerMode==='wheel')byId('steerNote').textContent=tr('Drag the wheel to steer');
   byId('connText').textContent=tr(connectionLabel)+(roomCode?' ['+roomCode+']':'');
  }
  function currentSteer(){
   if(steerMode==='touch')return holds.steerR-holds.steerL;
+  if(steerMode==='wheel')return Number((wheelTurnDeg/wheelMaxDeg).toFixed(3));
   return Number(effectiveTilt().toFixed(3));
  }
 

@@ -1,1 +1,5 @@
 verification/
+/music/*
+!/music/README.txt
+/sounds/*
+!/sounds/README.txt

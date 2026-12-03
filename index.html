@@ -88,7 +88,7 @@ const PERF_TV={
  far:50, fogNear:28, sceneryStride:2, textureSize:512, density:.25, hudHz:8, mapHz:10,
  qualityScale:{Low:.4,Medium:.6,High:.8}
 };
-const FEATURES={tvMode:true,slopes:false,shortcut:true,waypoints:true,resetToRoad:true,sound:true,ambient:true,timeOfDay:true,personalisation:true,signs:true,
+const FEATURES={tvMode:true,slopes:false,shortcut:true,waypoints:true,resetToRoad:true,sound:true,engineSamples:true,localRadio:true,youtubeRadio:true,ambient:true,timeOfDay:true,personalisation:true,signs:true,
  npcs:true,bikeSelection:true,bestTime:true,ghost:true,collectibles:true,cameraModes:true,
  photoMode:true,slowMotion:true,particles:true,skidMarks:true,speedFov:true,touchControls:true,shadows:true,autoQuality:true,
  phoneController:true,horn:true,traffic:true,walkMode:true,weather:true,race:true,clipRecording:true,festival:true,
@@ -113,8 +113,44 @@ const TUTORIAL={steerThreshold:.15,flipThreshold:.2};
 const HELMET_CAM={mode:3,height:2.11,forward:.12,bob:.026,bobHz:2.4,lean:.14,look:10};
 const DRIFT={minSpeed:9,minSteer:.22,decel:4.2,slip:.25,recovery:7,lean:.17,pointsPerSecond:8,smokeLife:.8,smokeInterval:.075};
 const REPLAY={seconds:10,interval:1/30,slowRate:.55,minFlips:2,orbitRate:.35,distance:5.4,height:2.5};
+const AUDIO_MIX={
+ assetTimeout:6000,
+ radio:{youtubeApi:'https://www.youtube.com/iframe_api',youtubeTimeout:9500,minimumPlayer:200,
+  synth:{filter:1200,minBpm:40,leadPeak:.42,bassPeak:.55,tail:.08}},
+
+ defaults:{master:.85,engine:.8,effects:.75,radioVolume:.55,engineMode:'synth',bikeMuted:false},
+ masterGain:.82,engineGain:.85,effectsGain:.83,radioGain:.48,pausedRadio:.42,
+ limiter:{threshold:-14,knee:12,ratio:12,attack:.004,release:.15},
+ fps:45,tvFps:24,tvSampleRate:24000,smoothing:.065,release:.14,paramTolerance:.0005,
+ gear:{ratios:[3.65,2.46,1.76,1.31,1],up:.87,down:.52,shiftCut:.105,
+  idleLoad:.26,throttleRpm:.09,airRpm:.08,resistance:.91,rise:.105,fall:.13,stopKmh:2},
+ pulse:{period:.12,length:.36,attack:.025,rumbleHz:51,rumble:.82,noise:.43,
+  noiseDecay:19,rumbleDecay:8,envelopeDecay:3,shaperSize:1024,drive:1.6,resonanceQ:1.1},
+ engine:{idleGain:.12,loadGain:.48,cutGain:.18,coastGain:.6,brakingGain:.21,
+  throttleFilter:1050,rpmFilter:860,exhaustReferenceHz:400,exhaustFilterWeight:.55,harmonicIdle:.28,harmonicLowRev:.55,
+  harmonics:[{type:'sawtooth',octave:2,gain:.19},{type:'square',octave:4,gain:.085}],
+  brakingFilter:390,brakingSpeed:8,exhaustRevHz:90,coastPopChance:.06,
+  backfireMinRev:.32,backfireGap:[.27,.72],shiftPop:.48,coastPop:.66},
+ spatial:{splitPan:.52,panDistance:8,referenceDistance:5,falloff:.095,splitGain:.78},
+ noise:{seconds:1.6,windGain:.14,windHz:270,windOpenHz:1150,windSpeed:34,skidGain:.32,skidHz:2260,
+  skidQ:2.9,skidSpeed:12,steerSlip:.48,brakeSlip:.62,driftSlip:.85,skidThreshold:.18,
+  wetGain:.16,wetHz:4300,boostGain:.40,boostHz:1030,flutterHz:21,flutterGain:.28},
+ samples:{idle:'sounds/engine_idle.wav',mid:'sounds/engine_mid.wav',high:'sounds/engine_high.wav',
+  skid:'sounds/skid.wav',horn:'sounds/horn.wav',
+  anchors:[.12,.53,.88],pitch:[.63,1.7],engineGain:.62,skidGain:.55,hornGain:.62},
+ ambient:{gain:.018,hz:450,barkInterval:17,bellInterval:29,barkEcho:.22},
+ duck:{level:.6,hold:.39,attack:.045,fade:.18},
+ voices:{
+  landing:['sine',114,38,.23,.48,'lowpass'],impact:['noise',510,93,.15,.32,'lowpass'],
+  crash:['noise',1900,110,.46,.64,'lowpass'],crunch:['square',93,33,.25,.17,'lowpass'],
+  pickup:['sine',730,1180,.14,.18,'lowpass'],bark:['sawtooth',165,69,.13,.035,'lowpass'],
+  bell:['sine',870,868,1.7,.035,'lowpass'],pop:['noise',1400,210,.095,.31,'bandpass']
+ },
+ horn:{tones:[370,497],shape:'triangle',filter:2210,gain:.27,width:.14,gap:.073,attack:.012,release:.024},
+ envelopeFloor:.0001
+};
 const SETTINGS={key:'palwal-settings-v1',tutorialKey:'palwal-tutorial-v1',tiltMin:.3,tiltMax:2.5,
- defaults:{master:1,music:1,effects:1,tilt:1,invert:false,quality:null,tvMode:null,route:null,mapHeading:false,shake:true,language:'en',neon:'',led:BIKE_MODS.defaultLed},
+ defaults:{...AUDIO_MIX.defaults,radioStation:'lofi',tilt:1,invert:false,quality:null,tvMode:null,route:null,mapHeading:false,shake:true,language:'en',neon:'',led:BIKE_MODS.defaultLed},
  keys:{KeyW:'Accelerate',KeyS:'Brake / reverse',KeyA:'Steer left',KeyD:'Steer right',Space:'Jump',KeyN:'Nitro',
   KeyB:'Handbrake',KeyH:'Horn',KeyC:'Camera',KeyE:'Walk / roll right',KeyQ:'Roll left',ShiftLeft:'Wheelie',ControlLeft:'Stoppie'},
  reserved:['Escape','F1','F2','F3','Backspace','KeyP','KeyV','KeyF','KeyR','KeyM','KeyK','KeyT','KeyY','Tab','Enter'],
@@ -244,6 +280,9 @@ const TEXT={en:{
  "Reconnecting...": "फिर जुड़ रहे हैं…",
  "Cycle camera": "कैमरा बदलें",
  "Mute audio": "आवाज़ बंद करें",
+ "Mute bike sound": "बाइक की आवाज़ बंद करें",
+ "Bike sound on": "बाइक की आवाज़ चालू",
+ "Bike sound off": "बाइक की आवाज़ बंद",
  "Pause or restart ride": "सवारी रोकें या फिर शुरू करें",
  "Pause / Restart (Esc)": "रोकें / फिर शुरू करें (Esc)",
  "Walk movement stick": "पैदल चलने का नियंत्रण",
@@ -257,7 +296,7 @@ const TEXT={en:{
  "race_help_7": "गेमपैड: बायाँ स्टिक मोड़ें, RT गति, LT ब्रेक, A छलाँग, B हॉर्न, X नाइट्रो, Y कैमरा, दायाँ स्टिक पलटी/घुमाव, LB/RB रोल, Start रोकें",
  "race_help_8": "फ़ोटो मोड: घुमाने के लिए खींचें, ज़ूम के लिए स्क्रॉल, बाहर जाने के लिए Esc"
 },
- 'Settings':'सेटिंग्स','Route':'मार्ग','Heading-up minimap':'दिशा के अनुसार नक्शा','Checkpoint':'चेकपॉइंट','Finish gate':'फ़िनिश गेट','TV mode':'टीवी मोड','Auto':'स्वचालित','Performance mode':'प्रदर्शन मोड','Share':'साझा करें','Score card':'स्कोर कार्ड','Time':'समय','Best time':'सर्वश्रेष्ठ समय','Trick score':'स्टंट स्कोर','Could not create score card':'स्कोर कार्ड नहीं बन सका','Neon underglow':'नीचे की निऑन रोशनी','LED headlight':'एलईडी हेडलाइट','Warm white':'गर्म सफ़ेद','Ice white':'चमकीला सफ़ेद','Cyan':'आसमानी','Violet':'बैंगनी','Pink':'गुलाबी','Lime':'हरा','Blue':'नीला','Amber':'पीला','Off':'बंद','Master volume':'मुख्य आवाज़','Music volume':'संगीत की आवाज़','Effects volume':'ध्वनि प्रभाव','Tilt sensitivity':'झुकाव संवेदनशीलता','Invert tilt':'झुकाव उलटें','Quality':'गुणवत्ता','Camera shake':'कैमरा कंपन','Language':'भाषा','Reset to default':'डिफ़ॉल्ट कुंजियाँ','Replay tutorial':'ट्यूटोरियल फिर चलाएँ','Back':'वापस','Skip':'छोड़ें','Loading textures…':'टेक्सचर लोड हो रहे हैं…','Tutorial':'ट्यूटोरियल','Helmet cam':'हेलमेट कैमरा','Chase':'पीछे से','Close':'पास से','Side':'बगल से','Drift':'ड्रिफ़्ट','Press Y to watch replay':'रीप्ले देखने के लिए Y दबाएँ','Instant replay':'तुरंत रीप्ले','Save replay clip':'रीप्ले क्लिप सहेजें','Exit replay':'रीप्ले से बाहर','Low':'कम','Medium':'मध्यम','High':'उच्च',
+ 'Engine volume':'इंजन की आवाज़','Radio volume':'रेडियो की आवाज़','Engine sound':'इंजन ध्वनि','Synth':'सिंथ','Samples':'सैंपल','Now playing':'अब चल रहा है','Radio on':'रेडियो चालू करें','Radio off':'रेडियो बंद करें','Settings':'सेटिंग्स','Route':'मार्ग','Heading-up minimap':'दिशा के अनुसार नक्शा','Checkpoint':'चेकपॉइंट','Finish gate':'फ़िनिश गेट','TV mode':'टीवी मोड','Auto':'स्वचालित','Performance mode':'प्रदर्शन मोड','Share':'साझा करें','Score card':'स्कोर कार्ड','Time':'समय','Best time':'सर्वश्रेष्ठ समय','Trick score':'स्टंट स्कोर','Could not create score card':'स्कोर कार्ड नहीं बन सका','Neon underglow':'नीचे की निऑन रोशनी','LED headlight':'एलईडी हेडलाइट','Warm white':'गर्म सफ़ेद','Ice white':'चमकीला सफ़ेद','Cyan':'आसमानी','Violet':'बैंगनी','Pink':'गुलाबी','Lime':'हरा','Blue':'नीला','Amber':'पीला','Off':'बंद','Master volume':'मुख्य आवाज़','Music volume':'संगीत की आवाज़','Effects volume':'ध्वनि प्रभाव','Tilt sensitivity':'झुकाव संवेदनशीलता','Invert tilt':'झुकाव उलटें','Quality':'गुणवत्ता','Camera shake':'कैमरा कंपन','Language':'भाषा','Reset to default':'डिफ़ॉल्ट कुंजियाँ','Replay tutorial':'ट्यूटोरियल फिर चलाएँ','Back':'वापस','Skip':'छोड़ें','Loading textures…':'टेक्सचर लोड हो रहे हैं…','Tutorial':'ट्यूटोरियल','Helmet cam':'हेलमेट कैमरा','Chase':'पीछे से','Close':'पास से','Side':'बगल से','Drift':'ड्रिफ़्ट','Press Y to watch replay':'रीप्ले देखने के लिए Y दबाएँ','Instant replay':'तुरंत रीप्ले','Save replay clip':'रीप्ले क्लिप सहेजें','Exit replay':'रीप्ले से बाहर','Low':'कम','Medium':'मध्यम','High':'उच्च',
  'Accelerate':'गति बढ़ाएँ','Brake / reverse':'ब्रेक / पीछे','Steer left':'बाएँ मोड़ें','Steer right':'दाएँ मोड़ें','Jump':'छलाँग','Nitro':'नाइट्रो','Handbrake':'हैंडब्रेक','Horn':'हॉर्न','Camera':'कैमरा','Walk / roll right':'पैदल / दायाँ रोल','Roll left':'बायाँ रोल','Wheelie':'व्हीली','Stoppie':'स्टॉपी','Press a key…':'कोई कुंजी दबाएँ…','That key is already in use':'यह कुंजी पहले से इस्तेमाल हो रही है',
  'Ride forward':'आगे चलें','Steer left or right':'बाएँ या दाएँ मुड़ें','Jump into the air':'छलाँग लगाएँ','Try a flip in the air':'हवा में पलटी आज़माएँ','Use nitro':'नाइट्रो चलाएँ','Sound the horn':'हॉर्न बजाएँ','Tutorial complete':'ट्यूटोरियल पूरा',
  'Palwal Street Ride':'पलवल स्ट्रीट राइड','PALWAL STREET RIDE':'पलवल स्ट्रीट राइड','PALWAL':'पलवल','STREET RIDE':'स्ट्रीट राइड','ROUTE PROGRESS':'मार्ग की प्रगति','PALWAL COLONY':'पलवल कॉलोनी','Start ride':'सवारी शुरू करें','Ride again':'फिर सवारी करें','Ride paused':'सवारी रुकी है','Resume ride':'सवारी जारी रखें','Resume':'जारी रखें','Restart ride':'सवारी फिर शुरू करें','Pause / Restart':'रोकें / फिर शुरू करें','Rider name':'सवार का नाम','Bike colour':'बाइक का रंग','Helmet':'हेलमेट','Shirt':'कमीज़','Bike':'बाइक','View':'दृश्य','Photo':'फ़ोटो','Exit photo':'फ़ोटो से बाहर','Sound on':'आवाज़ चालू','Muted':'आवाज़ बंद','Day':'दिन','Dusk':'साँझ','Night':'रात','Radio':'रेडियो','Clear':'साफ़','Rain':'बारिश','Fog':'कोहरा','Festival':'त्योहार','Diwali':'दिवाली','Holi':'होली','Republic Day':'गणतंत्र दिवस','Clip (R)':'क्लिप (R)','Gas':'गति','Brake':'ब्रेक','Steer':'मोड़ें','Walk':'पैदल','Weather':'मौसम','Clip':'क्लिप','Flip':'पलटी','NITRO':'नाइट्रो','BEST':'सर्वश्रेष्ठ','Best':'सर्वश्रेष्ठ','Coins':'सिक्के','Careful!':'सावधान!','Hidden Gold':'छिपा सोना','Find the hidden gold coin':'छिपा सोने का सिक्का खोजें','Hidden Gold unlocked in Garage':'गैरेज में छिपा सोना अनलॉक हुआ','Hidden Gold badge unlocked':'छिपे सोने का बैज अनलॉक हुआ','Garage':'गैरेज','Badges':'बैज','GARAGE & SHOP':'गैरेज और दुकान','ACHIEVEMENTS':'उपलब्धियाँ','Connect Phone':'फ़ोन जोड़ें','Race a Friend':'दोस्त से रेस','Rematch':'फिर मुकाबला','Bikes':'बाइकें','Colours':'रंग','Stickers':'स्टिकर','Helmets':'हेलमेट','Exhausts':'साइलेंसर','Equipped':'लगा हुआ','Equip':'लगाएँ','Unlocked':'अनलॉक','Locked':'लॉक','Join':'जुड़ें','ROOM CODE':'रूम कोड','HOST ROOM CODE':'होस्ट रूम कोड','PLAYER 1':'खिलाड़ी 1','PLAYER 2':'खिलाड़ी 2','Copy P1':'खिलाड़ी 1 का लिंक कॉपी करें','Copy P2':'खिलाड़ी 2 का लिंक कॉपी करें','Copy Race Link':'रेस लिंक कॉपी करें','Loading QR...':'QR लोड हो रहा है…','Waiting for connection...':'कनेक्शन की प्रतीक्षा…',"Share link or enter a friend's code.":'लिंक साझा करें या दोस्त का कोड डालें।','Controls':'नियंत्रण','Ride time':'सवारी का समय','wins!':'जीत गए!','reached the end':'अंत तक पहुँचे','Clip recording unsupported in this browser':'इस ब्राउज़र में क्लिप रिकॉर्डिंग उपलब्ध नहीं है','Start riding first to record a clip':'क्लिप रिकॉर्ड करने के लिए पहले सवारी शुरू करें','Clip buffer empty — try again in a second':'क्लिप खाली है, एक सेकंड बाद फिर कोशिश करें','Could not finalize clip':'क्लिप पूरी नहीं हो सकी'
@@ -266,6 +305,10 @@ function settingsLoad(key,fallback){try{return JSON.parse(localStorage.getItem(k
 function settingsSave(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
 const savedSettings=FEATURES.settings?settingsLoad(SETTINGS.key,{}):{};
 const settings={...SETTINGS.defaults,...savedSettings,keys:{...savedSettings.keys}};
+if(savedSettings.radioVolume==null&&Number.isFinite(savedSettings.music))settings.radioVolume=savedSettings.music;
+for(const key of ['master','engine','effects','radioVolume'])
+ if(!Number.isFinite(settings[key])||settings[key]<0||settings[key]>1)settings[key]=AUDIO_MIX.defaults[key];
+if(settings.engineMode!=='samples'||!FEATURES.engineSamples)settings.engineMode='synth';
 if(!['en','hi'].includes(settings.language))settings.language='en';
 if(!['Low','Medium','High'].includes(settings.quality))settings.quality=null;
 if(typeof settings.tvMode!=='boolean')settings.tvMode=null;
@@ -285,15 +328,18 @@ function tr(key,a,b,c,d,e,f){
  const values=[a,b,c,d,e,f];
  return text.replace(/\{(\d+)\}/g,(_,index)=>values[index]);
 }
-const RADIO={
- gain:.12,
- stations:[
-  {name:'Off',bpm:0},
-  {name:'Lofi Lane',bpm:78,notes:[220,261.6,329.6,293.7,261.6,220,196,246.9],bass:[110,110,87.3,98],wave:'triangle'},
-  {name:'Desi Beat',bpm:108,notes:[293.7,349.2,392,440,392,349.2,329.6,293.7],bass:[146.8,146.8,110,146.8],wave:'sawtooth'},
-  {name:'Midnight Synth',bpm:94,notes:[196,246.9,293.7,392,329.6,293.7,246.9,220],bass:[98,98,82.4,110],wave:'sine'}
- ]
-};
+const STATIONS=[
+ {id:'lofi',name:'Lofi Radio',type:'synth',tracks:[
+  {title:'Lofi Lane',bpm:78,notes:[220,261.6,329.6,293.7,261.6,220,196,246.9],bass:[110,110,87.3,98],wave:'triangle'},
+  {title:'Desi Beat',bpm:108,notes:[293.7,349.2,392,440,392,349.2,329.6,293.7],bass:[146.8,146.8,110,146.8],wave:'sawtooth'},
+  {title:'Midnight Synth',bpm:94,notes:[196,246.9,293.7,392,329.6,293.7,246.9,220],bass:[98,98,82.4,110],wave:'sine'}
+ ]},
+ // Local entries use your own filenames. Example shape: {title: YOUR_TITLE, file: 'music/' + YOUR_FILENAME}
+ {id:'local',name:'Local Music',type:'local',tracks:[{title:'Big Plans',file:'music/Big Plans.mp3'},{title:'Zigane',file:'music/Zigane.mp3'}]},
+ // Use the ID after v= for videos or after list= for playlists. Example shapes:
+ // {videoId: YOUR_VIDEO_ID, title: YOUR_TITLE} or {playlistId: YOUR_PLAYLIST_ID, title: YOUR_TITLE}
+ {id:'youtube',name:'YouTube',type:'youtube',tracks:[{videoId:'_ijaEtNzZgw'}]}
+];
 const GAMEPAD={deadZone:.16,triggerThreshold:.18};
 const STUNT_PARK={
  storageKey:'palwal-park-combo-v1',
@@ -344,9 +390,9 @@ const SHOP={
   {id:'hlm_rally',name:'Rally Yellow',price:10,helmet:'#e6bd3b',visor:'#28312c'}
  ],
  exhausts:[
-  {id:'exh_stock',name:'Stock Pipe',price:0,idle:30,pitch:3.5,filterHz:400,harmonicScale:1},
-  {id:'exh_thump',name:'Deep Thump',price:6,idle:24,pitch:2.7,filterHz:280,harmonicScale:1.35},
-  {id:'exh_sport',name:'Street Screamer',price:9,idle:42,pitch:4.6,filterHz:640,harmonicScale:.72}
+  {id:'exh_stock',name:'Stock Pipe',price:0,filterHz:400,harmonicScale:1},
+  {id:'exh_thump',name:'Deep Thump',price:6,filterHz:280,harmonicScale:1.35},
+  {id:'exh_sport',name:'Street Screamer',price:9,filterHz:640,harmonicScale:.72}
  ]
 };
 if(FEATURES.easterEggs&&FEATURES.garage)SHOP.stickers.push(EASTER_EGGS.item);
@@ -374,7 +420,7 @@ const PHONE_CONTROLLER={
  roomPrefix:'palwal-ride-',
  peerOptions:{debug:1}
 };
-const HORN={cooldown:.5,alertRadius:10,tone1Hz:415,tone2Hz:523,beepDuration:.105,gap:.075,gain:.15,dodgeSpeed:4.2};
+const HORN={cooldown:.5,alertRadius:10,dodgeSpeed:4.2};
 const TRAFFIC={
  spawnRange:80,contactHeight:1.45,slowFactor:.44,noticeSeconds:1.2,cooldown:1.8,minZ:8,maxZ:618,
  types:{
@@ -410,11 +456,6 @@ const PERSONAL={name:'Gitu',bike:'#ae4031',helmet:'#ede3c7',shirt:'#b87536',
  signs:[{text:"GITU'S HOUSE",x:-(LANE_HALF+.14),y:2.75,z:2.6,angle:90,width:2.35},
  {text:'PALWAL COLONY',x:0,y:4.4,z:-10,angle:180,width:4.8,arch:true},
  {text:'MANDIR',x:LANE_HALF+.15,y:2.65,z:177,angle:-90,width:1.8},{text:'KIRANA SHOP',x:-(LANE_HALF+.14),y:2.7,z:308,angle:90,width:2.1}]};
-const SOUND={master:.64,ambient:.018,skid:.11,nitro:.12,barkInterval:17,bellInterval:29,barkEcho:.22,ambientHz:450,skidHz:2300,nitroHz:1600,
- engineIdle:30,enginePitch:3.5,engineThrottlePitch:12,engineGasGain:.15,engineCoastGain:.075,
- // voice: waveform, starting Hz, ending Hz, duration, gain
- voices:{landing:['sine',96,41,.17,.34],crash:['noise',950,90,.38,.48],pickup:['sine',730,1180,.14,.18],
- bark:['sawtooth',165,69,.13,.035],bell:['sine',870,868,1.7,.035]}};
 const LIGHTING={transition:1.2,headlightPower:2.8,headlightRange:32,headlightAngle:.47,headlightAim:12,lampHeight:5.8,
  // upper sky, horizon, fog, sunlight, sun strength, ambient strength, night lighting
  presets:[[0x9cbedb,0xd1dfe7,0xe6d7bd,0xffebcb,.94,.93,0],
@@ -442,16 +483,16 @@ const STUNT_CONFIG={
 };
 // Bike multipliers apply to the speed and stunt settings above.
 const BIKES={
- Commuter:{speed:1,acceleration:1,steering:1,stunts:1,tankWidth:1,seatLength:1,idleScale:1,pitchScale:1,filterScale:1,trim:[]},
- Sports:{speed:1.16,acceleration:1.22,steering:1.14,stunts:.96,tankWidth:1.3,seatLength:.85,idleScale:1.15,pitchScale:1.15,filterScale:1.2,
+ Commuter:{speed:1,acceleration:1,steering:1,stunts:1,tankWidth:1,seatLength:1,sound:{idle:1380,redline:8200,filter:620,resonance:190,body:1.02,harmonics:.84},trim:[]},
+ Sports:{speed:1.16,acceleration:1.22,steering:1.14,stunts:.96,tankWidth:1.3,seatLength:.85,sound:{idle:1740,redline:11600,filter:930,resonance:320,body:.82,harmonics:1.28},
   trim:[['paint',0,1.14,-.75,.56,.32,.34,-.28],['#526a70',0,1.4,-.73,.46,.32,.055,-.49]]},
- Cruiser:{speed:.84,acceleration:.89,steering:.78,stunts:1.22,tankWidth:1.12,seatLength:1.32,idleScale:.85,pitchScale:.82,filterScale:.78,
+ Cruiser:{speed:.84,acceleration:.89,steering:.78,stunts:1.22,tankWidth:1.12,seatLength:1.32,sound:{idle:970,redline:6100,filter:400,resonance:133,body:1.24,harmonics:.65},
   trim:[['#554538',-.42,.82,.71,.23,.38,.55,0],['#554538',.42,.82,.71,.23,.38,.55,0],
    ['#c2c2b6',0,1.42,-.61,1.02,.055,.07,0]]},
- Bullet:{speed:.96,acceleration:.92,steering:.82,stunts:1.08,tankWidth:1.22,seatLength:1.24,idleScale:.72,pitchScale:.72,filterScale:.68,
+ Bullet:{speed:.96,acceleration:.92,steering:.82,stunts:1.08,tankWidth:1.22,seatLength:1.24,sound:{idle:875,redline:5500,filter:325,resonance:108,body:1.38,harmonics:.49},
   trim:[['#d9dfd6',0,1.15,-.84,.3,.26,.16,0],['#c6ccc4',-.32,.48,.67,.17,.96,.17,Math.PI/2],
    ['#242926',0,1.02,-.62,.86,.06,.06,0],['#cfd3cc',0,.72,-.68,.78,.28,.06,0]]},
- Scooter:{speed:.78,acceleration:.95,steering:1.28,stunts:1.24,tankWidth:.74,seatLength:1.15,idleScale:1.55,pitchScale:1.35,filterScale:1.45,
+ Scooter:{speed:.78,acceleration:.95,steering:1.28,stunts:1.24,tankWidth:.74,seatLength:1.15,sound:{idle:1830,redline:9100,filter:815,resonance:260,body:.71,harmonics:1.02},
   trim:[['paint',0,.95,-.52,.58,.68,.24,-.16],['paint',0,.56,.12,.56,.12,.92,0],
    ['#262c29',0,.62,.16,.48,.05,.72,0],['#e8e2ce',0,1.35,-.62,.28,.16,.14,0]]}
 };
@@ -651,7 +692,30 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 .waypoint b{display:block;width:max-content;margin:auto;font-size:29px;color:#ffd479}
 #hud.is-split #waypoint1{left:25%}#waypoint2{left:75%}
 .tv-mode .waypoint{font-size:16px}
-#perfStats{top:max(115px,22vh)}#performanceNote{bottom:5vh}
+#perfStats{top:max(115px,22vh);white-space:pre-line}
+#radioBtn{max-width:min(230px,48vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.radio-panel{position:fixed;z-index:31;top:5vh;right:calc(5vw + var(--radio-rail,0px));width:min(280px,90vw);max-height:80vh;overflow:auto;
+ background:#222f28;border:1px solid #ffd47985;border-radius:6px;padding:12px;color:#fff2cd;font:700 13px Consolas,monospace}
+.radio-panel p{margin:6px 0 10px;overflow-wrap:anywhere}
+.radio-actions{display:flex;gap:5px;flex-wrap:wrap}
+.radio-actions button{border:0;border-radius:4px;background:#415248;padding:6px 8px}
+.radio-actions button:disabled{opacity:.5}
+.radio-actions #radioPower{background:#ffd479;color:#202b28}
+.youtube-radio{--radio-rail:248px;--radio-shelf:0px;--radio-frame-width:224px;--radio-frame-height:208px}
+.tv-mode.youtube-radio{--radio-rail:224px;--radio-frame-width:200px;--radio-frame-height:200px}
+.youtube-radio :is(.world,#fallback,#hud){width:calc(100% - var(--radio-rail));height:calc(100% - var(--radio-shelf))}
+.youtube-radio :is(#overlay,.settings-layer){right:var(--radio-rail);bottom:var(--radio-shelf)}
+.youtube-radio .split-divider{left:calc((100% - var(--radio-rail))/2);bottom:var(--radio-shelf)}
+.youtube-radio #exitPhoto{right:calc(14px + var(--radio-rail))}
+.youtube-radio .radio-panel{max-width:calc(90vw - var(--radio-rail));max-height:calc(84vh - var(--radio-shelf))}
+#radioVideoPanel{position:fixed;z-index:33;right:12px;top:50%;transform:translateY(-50%);width:var(--radio-frame-width,200px);
+ height:var(--radio-frame-height,200px);background:#16221d;border:1px solid #d1b56a;border-radius:4px;box-sizing:content-box}
+#radioVideoPanel iframe{display:block;width:100%;height:100%;border:0}
+@media(max-width:640px){
+ .youtube-radio,.tv-mode.youtube-radio{--radio-rail:0px;--radio-shelf:214px;--radio-frame-width:200px;--radio-frame-height:200px}
+ #radioVideoPanel{top:auto;right:calc(50% - 101px);bottom:7px;transform:none}
+}
+#performanceNote{bottom:5vh}
 .tv-mode :is(.touch,.controls){display:none!important}
 .tv-mode #overlay{backdrop-filter:none}
 .tv-mode .topbar{top:5vh;left:5vw;right:5vw}
@@ -681,7 +745,7 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 <div class="route"><div class="row tiny"><span>⚑ &nbsp;ROUTE PROGRESS</span><span class="gold" id="pct">0%</span></div><div class="track"><b id="fill"></b><span id="routeP1" class="race-marker" hidden></span><span id="routeP2" class="race-marker" hidden></span></div></div>
 <div class="top-right">
 <div class="top-controls">
-<div class="tools"><button id="hudSettings" hidden>Settings</button><button id="helpButton" aria-label="Controls">?</button><button id="viewMode" aria-label="Cycle camera">View</button><button id="photoButton">Photo</button><button id="mute" aria-label="Mute audio">Sound on</button><button id="radioBtn">Radio</button><button id="day">Day</button><button id="weatherBtn">Clear</button><button id="festivalBtn">Festival</button><button id="clipBtn">Clip (R)</button></div>
+<div class="tools"><button id="hudSettings" hidden>Settings</button><button id="helpButton" aria-label="Controls">?</button><button id="viewMode" aria-label="Cycle camera">View</button><button id="photoButton">Photo</button><button id="mute" aria-label="Mute bike sound" aria-pressed="false">Bike sound on</button><button id="radioBtn" aria-expanded="false" aria-controls="radioPanel">Radio</button><button id="day">Day</button><button id="weatherBtn">Clear</button><button id="festivalBtn">Festival</button><button id="clipBtn">Clip (R)</button></div>
 <button class="menu" id="pause" aria-label="Pause or restart ride" title="Pause / Restart (Esc)">Pause / Restart</button>
 </div>
 <div class="stunts"><span id="score">0 PTS</span> &middot; BEST <span id="best">0</span><b id="trick"></b><span id="bestTime"></span><span id="pickups"></span><span id="parkBest"></span><b id="careful"></b><b id="driftScore" hidden></b></div>
@@ -701,11 +765,24 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 <div class="speed"><strong id="speed">00</strong><small>KM/H</small><label class="nitro">N &middot; NITRO <progress id="nitro" max="1" value="1"></progress></label><div class="ticks"></div></div>
 <div class="touch"><div><button id="touchLeft" data-key="KeyA" aria-label="Steer left">◀</button><button id="touchRight" data-key="KeyD" aria-label="Steer right">▶</button><div id="walkStick" class="walk-stick" hidden aria-label="Walk movement stick"><div id="walkKnob" class="knob"></div></div></div><div><button id="touchHorn">Horn</button><button id="touchWalk">Walk</button><button data-key="Space">Jump</button><button data-key="Flip">Flip</button><button data-key="KeyN">Nitro</button><button data-key="KeyS">Brake</button><button data-key="KeyW">Gas</button></div></div>
 </div>
+<section id="radioPanel" class="radio-panel" aria-label="Radio controls" hidden>
+ <p id="radioStatus" aria-live="polite"></p>
+ <div class="radio-actions">
+  <button type="button" id="radioPower">Radio on</button>
+  <button type="button" id="radioPrevStation">Previous station</button>
+  <button type="button" id="radioNextStation">Next station</button>
+  <button type="button" id="radioPrevTrack">Previous track</button>
+  <button type="button" id="radioNextTrack">Next track</button>
+  <button type="button" id="radioRetry" hidden>Play</button>
+  <button type="button" id="radioClose">Close</button>
+ </div>
+</section>
+<aside id="radioVideoPanel" aria-label="YouTube radio player" hidden><div id="radioYoutubeMount"></div></aside>
 <output id="perfStats" hidden></output>
 <div id="performanceNote" role="status" hidden>Performance mode</div>
 <div id="debugBox" class="debug-box" hidden><div class="debug-head"><span>DEBUG LOG (F2 to hide)</span><button type="button" id="debugClear">Clear</button></div><pre id="debugLog">No errors logged.</pre></div>
 <button id="exitPhoto" hidden>Exit photo</button>
-<div id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="title"><div class="card"><div class="tiny gold">PALWAL STREET RIDE</div><h1 id="title"></h1><form id="setup" class="setup" hidden><fieldset id="colours"><label>Rider name <input id="riderName" maxlength="24"></label><label>Bike colour <input type="color" id="paint"></label><label>Helmet <input type="color" id="helmet"></label><label>Shirt <input type="color" id="shirt"></label></fieldset><label id="bikeChoice">Bike <select id="bikeType"></select></label><label id="qualityChoice">Quality <select id="qualitySelect"></select></label><label>Route<select id="routeSelect"></select></label></form><div id="raceNames" class="race-names" hidden><label>Player 1 name <input id="raceName1" maxlength="12" autocomplete="off"></label><label>Player 2 name <input id="raceName2" maxlength="12" autocomplete="off"></label></div><p id="time"></p><ol id="raceStandings" aria-label="Race leaderboard" hidden><li></li><li></li></ol><div id="helpText" hidden><p>W / &uarr; gas, S / &darr; brake or reverse, A/D or &larr;/&rarr; steer</p><p>Shift + gas wheelie, Ctrl or C + brake stoppie</p><p>Space jump, B handbrake, hold N for nitro, H horn</p><p>E get off / back on bike (walk with WASD)</p><p>In the air: W/S flip, Q/E roll, A/D spin</p><p>Tap C cameras, P photo, T daylight, V weather, F festival, K radio, R save 20s clip</p><p>Gamepad: L-Stick steer, RT gas, LT brake, A jump, B horn, X nitro, Y camera, R-Stick flips/spins, LB/RB rolls, Start pause</p><p>Photo mode: drag to orbit, scroll to zoom, Esc pause/exit</p></div><div id="garagePanel" class="shop-panel" hidden><div class="shop-head"><span>GARAGE &amp; SHOP</span><span>Coins <strong id="garageCoins">0</strong></span></div><div id="shopTabs" class="shop-tabs"></div><div id="shopGrid" class="shop-grid"></div></div><div id="achievementsPanel" class="shop-panel" hidden><div class="shop-head"><span>ACHIEVEMENTS</span><span id="badgeCount">0 / 10</span></div><div id="badgeGrid" class="shop-grid"></div></div><div id="phonePanel" class="phone-panel" hidden><p id="phoneLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="phoneIpRow" class="phone-ip-row" hidden><input id="phoneIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address"></div><div class="tiny gold">ROOM CODE</div><div id="phoneCode" class="phone-code">----</div><div class="qr-pair"><div class="qr-col"><div class="tiny gold">PLAYER 1</div><div id="phoneQr1" class="phone-qr">Loading QR...</div><div id="phoneUrl1" class="phone-url"></div><button type="button" id="copyPhoneUrl1" class="btn-secondary">Copy P1</button></div><div class="qr-col"><div class="tiny gold">PLAYER 2</div><div id="phoneQr2" class="phone-qr">Loading QR...</div><div id="phoneUrl2" class="phone-url"></div><button type="button" id="copyPhoneUrl2" class="btn-secondary">Copy P2</button></div></div><p id="phonePanelStatus" class="phone-note">Waiting for connection...</p></div><div id="racePanel" class="phone-panel" hidden><p id="raceLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="raceIpRow" class="phone-ip-row" hidden><input id="raceIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address for race"></div><div id="raceQr" class="phone-qr">Loading QR...</div><div id="raceUrl" class="phone-url"></div><div class="tiny gold">HOST ROOM CODE</div><div id="raceCode" class="phone-code">----</div><button type="button" id="copyRaceUrl" class="btn-secondary">Copy Race Link</button><div class="race-join"><input id="raceJoinInput" maxlength="4" placeholder="JOIN CODE" aria-label="Friend room code"><button type="button" id="raceJoinBtn" class="btn-secondary">Join</button></div><p id="racePanelStatus" class="phone-note">Share link or enter a friend's code.</p></div><div class="btn-row"><button id="action">Resume</button><button type="button" id="rematchBtn" hidden>Rematch</button><button type="button" id="garageBtn" class="btn-secondary" hidden>Garage</button><button type="button" id="badgesBtn" class="btn-secondary" hidden>Badges</button><button type="button" id="connectPhone" class="btn-secondary" hidden>Connect Phone</button><button type="button" id="raceBtn" class="btn-secondary" hidden>Race a Friend</button><button id="pauseSettings" class="btn-secondary" hidden>Settings</button><button id="shareScore" class="btn-secondary" hidden>Share</button><button id="restart" hidden>Restart ride</button></div></div></div>
+<div id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="title"><div class="card"><div class="tiny gold">PALWAL STREET RIDE</div><h1 id="title"></h1><form id="setup" class="setup" hidden><fieldset id="colours"><label>Rider name <input id="riderName" maxlength="24"></label><label>Bike colour <input type="color" id="paint"></label><label>Helmet <input type="color" id="helmet"></label><label>Shirt <input type="color" id="shirt"></label></fieldset><label id="bikeChoice">Bike <select id="bikeType"></select></label><label id="qualityChoice">Quality <select id="qualitySelect"></select></label><label>Route<select id="routeSelect"></select></label></form><div id="raceNames" class="race-names" hidden><label>Player 1 name <input id="raceName1" maxlength="12" autocomplete="off"></label><label>Player 2 name <input id="raceName2" maxlength="12" autocomplete="off"></label></div><p id="time"></p><ol id="raceStandings" aria-label="Race leaderboard" hidden><li></li><li></li></ol><div id="helpText" hidden><p>W / &uarr; gas, S / &darr; brake or reverse, A/D or &larr;/&rarr; steer</p><p>Shift + gas wheelie, Ctrl or C + brake stoppie</p><p>Space jump, B handbrake, hold N for nitro, H horn</p><p>E get off / back on bike (walk with WASD)</p><p>In the air: W/S flip, Q/E roll, A/D spin</p><p>Tap C cameras, P photo, T daylight, V weather, F festival, K radio, R save 20s clip</p><p>Gamepad: L-Stick steer, RT gas, LT brake, A jump, B horn, X nitro, Y camera, R-Stick flips/spins, LB/RB rolls, Start pause</p><p>Photo mode: drag to orbit, scroll to zoom, Esc pause/exit</p></div><div id="garagePanel" class="shop-panel" hidden><div class="shop-head"><span>GARAGE &amp; SHOP</span><span>Coins <strong id="garageCoins">0</strong></span></div><div id="shopTabs" class="shop-tabs"></div><div id="shopGrid" class="shop-grid"></div></div><div id="achievementsPanel" class="shop-panel" hidden><div class="shop-head"><span>ACHIEVEMENTS</span><span id="badgeCount">0 / 10</span></div><div id="badgeGrid" class="shop-grid"></div></div><div id="phonePanel" class="phone-panel" hidden><p id="phoneLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="phoneIpRow" class="phone-ip-row" hidden><input id="phoneIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address"></div><div class="tiny gold">ROOM CODE</div><div id="phoneCode" class="phone-code">----</div><div class="qr-pair"><div class="qr-col"><div class="tiny gold">PLAYER 1</div><div id="phoneQr1" class="phone-qr">Loading QR...</div><div id="phoneUrl1" class="phone-url"></div><button type="button" id="copyPhoneUrl1" class="btn-secondary">Copy P1</button></div><div class="qr-col"><div class="tiny gold">PLAYER 2</div><div id="phoneQr2" class="phone-qr">Loading QR...</div><div id="phoneUrl2" class="phone-url"></div><button type="button" id="copyPhoneUrl2" class="btn-secondary">Copy P2</button></div></div><p id="phonePanelStatus" class="phone-note">Waiting for connection...</p></div><div id="racePanel" class="phone-panel" hidden><p id="raceLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="raceIpRow" class="phone-ip-row" hidden><input id="raceIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address for race"></div><div id="raceQr" class="phone-qr">Loading QR...</div><div id="raceUrl" class="phone-url"></div><div class="tiny gold">HOST ROOM CODE</div><div id="raceCode" class="phone-code">----</div><button type="button" id="copyRaceUrl" class="btn-secondary">Copy Race Link</button><div class="race-join"><input id="raceJoinInput" maxlength="4" placeholder="JOIN CODE" aria-label="Friend room code"><button type="button" id="raceJoinBtn" class="btn-secondary">Join</button></div><p id="racePanelStatus" class="phone-note">Share link or enter a friend's code.</p></div><div class="btn-row"><button id="action">Resume</button><button type="button" id="rematchBtn" hidden>Rematch</button><button type="button" id="garageBtn" class="btn-secondary" hidden>Garage</button><button type="button" id="badgesBtn" class="btn-secondary" hidden>Badges</button><button type="button" id="connectPhone" class="btn-secondary" hidden>Connect Phone</button><button type="button" id="raceBtn" class="btn-secondary" hidden>Race a Friend</button><button id="pauseSettings" class="btn-secondary" hidden>Settings</button><button type="button" class="btn-secondary" id="pauseRadio" aria-expanded="false" aria-controls="radioPanel" hidden>Radio</button><button id="shareScore" class="btn-secondary" hidden>Share</button><button id="restart" hidden>Restart ride</button></div></div></div>
 <script>
 /**
  * @license
@@ -1492,7 +1569,7 @@ function updateAmbientLabels(){
  byId('day').textContent=tr(['Day','Sunset','Night'][dayIndex]);
  byId('weatherBtn').textContent=tr(WEATHER.modes[weatherIndex]);
  byId('festivalBtn').textContent=tr(festivalIndex?FESTIVAL.modes[festivalIndex]:'Festival');
- byId('radioBtn').textContent=tr(radioIndex?RADIO.stations[radioIndex].name:'Radio');
+ syncRadioUI();
  byId('touchWalk').textContent=tr(walking?'Bike':'Walk');
 }
 function cycleDay(){
@@ -3000,22 +3077,86 @@ function getPlayerInput(slotNum){
  input.rollL=s2.rollL>0;input.rollR=s2.rollR>0;input.steer=getPhoneSteer(2);
  return input;
 }
-// Generate the exhaust note locally. A short pulse with several harmonics gives
-// the motor its rasp, while the low-pass filter softens it when coasting.
-let engine=null,muted=false,nextBark=0,nextBell=0;
-function effect(name,delay=0){
- if(!engine||muted||!FEATURES.sound)return;
- const {context:c,effects,noise}=engine,[type,hz,end,seconds,gain]=SOUND.voices[name],t=c.currentTime+delay;
- const vol=c.createGain(),filter=c.createBiquadFilter(),src=type==='noise'?c.createBufferSource():c.createOscillator();
- if(type==='noise'){src.buffer=noise;filter.type='lowpass';}else src.type=type;
- const pitch=type==='noise'?filter.frequency:src.frequency;
- pitch.setValueAtTime(hz,t);pitch.exponentialRampToValueAtTime(end,t+seconds);
- vol.gain.setValueAtTime(.0001,t);vol.gain.exponentialRampToValueAtTime(gain,t+.009);vol.gain.exponentialRampToValueAtTime(.0001,t+seconds);
- src.connect(type==='noise'?filter:vol);if(type==='noise')filter.connect(vol);vol.connect(effects);
- src.onended=()=>{src.disconnect();filter.disconnect();vol.disconnect();};src.start(t);src.stop(t+seconds);
+let engine=null,audioActivated=false,muted=false,nextBark=0,nextBell=0;
+function makeGain(context,level=0){
+ const gain=context.createGain();gain.gain.value=level;return gain;
 }
-function toggleMute(){muted=!muted;unlockEngine();if(engine)engine.master.gain.setTargetAtTime(muted?0:SOUND.master*settings.master,engine.context.currentTime,.03);byId('mute').textContent=tr(muted?'Muted':'Sound on');}
-byId('mute').onclick=toggleMute;byId('day').onclick=cycleDay;byId('mute').hidden=!FEATURES.sound;byId('day').hidden=!FEATURES.timeOfDay;
+function makeFilter(context,type,hz,q=1){
+ const filter=context.createBiquadFilter();filter.type=type;filter.frequency.value=hz;filter.Q.value=q;return filter;
+}
+function makeOscillator(context,type,frequency,output){
+ const osc=context.createOscillator();osc.type=type;osc.frequency.value=frequency;osc.connect(output);osc.start();return osc;
+}
+function loopBuffer(context,buffer,output){
+ const source=context.createBufferSource();source.buffer=buffer;source.loop=true;
+ if(output)source.connect(output);source.start();return source;
+}
+const audioTargets=new WeakMap();
+function audioTarget(param,value,now,time=AUDIO_MIX.smoothing){
+ const previous=audioTargets.get(param);
+ if(previous===value||(previous!==undefined&&value!==0&&Math.abs(previous-value)<AUDIO_MIX.paramTolerance*Math.max(1,Math.abs(value))))return;
+ audioTargets.set(param,value);param.setTargetAtTime(value,now,time);
+}
+function makeNoiseBed(context,noise,output,type,hz,q=1){
+ const filter=makeFilter(context,type,hz,q),gain=makeGain(context);
+ noise.connect(filter);filter.connect(gain);gain.connect(output);
+ return {filter,gain};
+}
+function makeEffectVoice(context,noise,output,spec){
+ const [type,hz,,,,filterType]=spec,gain=makeGain(context);
+ let frequency;
+ if(type==='noise'){
+  const filter=makeFilter(context,filterType,hz,1.25);noise.connect(filter);filter.connect(gain);
+  frequency=filter.frequency;
+ }else frequency=makeOscillator(context,type,hz,gain).frequency;
+ gain.connect(output);return {gain:gain.gain,frequency,spec,until:0};
+}
+function playEffectVoice(voice,now,amount=1){
+ const [,hz,end,duration,level]=voice.spec,attack=Math.min(.012,duration/3),floor=AUDIO_MIX.envelopeFloor;
+ const {gain,frequency}=voice;
+ gain.cancelScheduledValues(now);frequency.cancelScheduledValues(now);
+ frequency.setValueAtTime(hz,now);frequency.exponentialRampToValueAtTime(end,now+duration);
+ gain.setValueAtTime(floor,now);gain.exponentialRampToValueAtTime(Math.max(floor,level*amount),now+attack);
+ gain.exponentialRampToValueAtTime(floor,now+duration);gain.setValueAtTime(0,now+duration+.001);
+ voice.until=now+duration;
+}
+function duckRadio(now){
+ if(settings.bikeMuted)return;
+ engine.duckUntil=Math.max(engine.duckUntil,now+AUDIO_MIX.duck.hold);
+ updateRadio(now);
+}
+function effect(name,delay=0){
+ if(!engine||engine.context.state!=='running')return;
+ const now=engine.context.currentTime+delay;
+ playEffectVoice(engine.voices[name],now);
+ if(name==='landing'){playEffectVoice(engine.voices.impact,now);duckRadio(now);}
+ if(name==='crash'){playEffectVoice(engine.voices.crunch,now);duckRadio(now);}
+}
+function updateAudioMix(){
+ if(!engine)return;
+ const now=engine.context.currentTime;
+ audioTarget(engine.master.gain,muted?0:AUDIO_MIX.masterGain*settings.master,now);
+ audioTarget(engine.engines.gain,settings.bikeMuted?0:AUDIO_MIX.engineGain*settings.engine,now);
+ audioTarget(engine.effects.gain,settings.bikeMuted?0:AUDIO_MIX.effectsGain*settings.effects,now);
+ updateRadio(now);
+}
+function syncBikeSound(){
+ const button=byId('mute');
+ button.textContent=tr(settings.bikeMuted?'Bike sound off':'Bike sound on');
+ button.setAttribute('aria-label',tr('Mute bike sound'));
+ button.setAttribute('aria-pressed',String(Boolean(settings.bikeMuted)));
+}
+function toggleBikeSound(){
+ settings.bikeMuted=!settings.bikeMuted;
+ unlockEngine();
+ if(settings.bikeMuted&&engine)engine.duckUntil=0;
+ storeSettings();syncBikeSound();
+}
+function toggleMute(){
+ muted=!muted;unlockEngine();updateAudioMix();
+ showToast(muted?'All audio muted':'Master audio on');
+}
+byId('mute').onclick=toggleBikeSound;byId('day').onclick=cycleDay;byId('mute').hidden=!FEATURES.sound;byId('day').hidden=!FEATURES.timeOfDay;
 
 let toastTimer=null;
 function showToast(msg,sec=2.2){
@@ -3024,33 +3165,16 @@ function showToast(msg,sec=2.2){
  if(toastTimer)clearTimeout(toastTimer);
  toastTimer=setTimeout(()=>{el.hidden=true;},sec*1000);
 }
-let lastHornAt=-10;
-function soundHorn(){
+const lastHornAt=[null,-Infinity,-Infinity];
+function soundHorn(slot=1){
  if(!FEATURES.horn||mode!=='ride')return;
  if(tutorialIndex===5){finishTutorial();showToast('Tutorial complete');}
  const nowSec=performance.now()/1000;
- if(nowSec-lastHornAt<HORN.cooldown)return;
- lastHornAt=nowSec;
+ if(nowSec-lastHornAt[slot]<HORN.cooldown)return;
+ lastHornAt[slot]=nowSec;
  unlockEngine();
- if(engine&&!muted&&FEATURES.sound){
-  const c=engine.context,t0=c.currentTime;
-  for(let b=0;b<2;b++){
-   const t=t0+b*(HORN.beepDuration+HORN.gap);
-   const g=c.createGain(),f=c.createBiquadFilter();
-   f.type='lowpass';f.frequency.value=1650;
-   g.gain.setValueAtTime(.0001,t);
-   g.gain.exponentialRampToValueAtTime(HORN.gain,t+.012);
-   g.gain.setValueAtTime(HORN.gain,t+HORN.beepDuration-.02);
-   g.gain.exponentialRampToValueAtTime(.0001,t+HORN.beepDuration);
-   f.connect(g);g.connect(engine.effects);
-   for(const hz of [HORN.tone1Hz,HORN.tone2Hz]){
-    const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(hz,t);
-    o.connect(f);o.start(t);o.stop(t+HORN.beepDuration);
-    if(hz===HORN.tone1Hz)o.onended=()=>{f.disconnect();g.disconnect();};
-   }
-  }
- }
- const px=playerX(),pz=playerZ();
+ if(engine&&engine.context.state==='running')playHorn(engine.context.currentTime,slot);
+ const px=slot===2?p2.x:playerX(),pz=slot===2?p2.z:playerZ();
  for(const a of residents){
   if(Math.hypot(a.x-px,a.z-pz)<=HORN.alertRadius){
    a.scaredTimer=2.8;a.scaredSide=a.x>=px?1:-1;
@@ -3079,101 +3203,564 @@ function cycleFestival(){
 function currentExhaust(){
  return SHOP.exhausts.find(x=>x.id===garageData.selected.exhaust)||SHOP.exhausts[0];
 }
-function applyExhaustWave(){
- if(!engine)return;
- const ex=currentExhaust(),s=ex.harmonicScale||1;
- const h=new Float32Array([0,1,.63*s,.46*s,.24*s,.29*s,.13*s,.17*s,.09*s,.11*s,.06*s]);
- engine.motor.setPeriodicWave(engine.context.createPeriodicWave(new Float32Array(h.length),h));
+function applyExhaustProfile(){
+ if(engine)engine.exhaust=currentExhaust();
 }
-let radioIndex=0,radioStep=0,nextRadioAt=0;
-function cycleRadio(){
+const stations=STATIONS.filter(station=>station.type==='synth'||
+ (station.type==='local'&&FEATURES.localRadio)||(station.type==='youtube'&&FEATURES.youtubeRadio));
+const stationState={
+ index:Math.max(0,stations.findIndex(s=>s.id===settings.radioStation)),track:0,on:false,title:'',status:'',
+ generation:0,step:0,nextNote:0,local:null,localGain:null,youtube:null,youtubeReady:false,youtubeVolume:-1,
+ youtubeLoading:null,youtubeLevel:0,youtubeAt:0,playlistErrors:0,blocked:false
+};
+function radioStation(){return stations[stationState.index];}
+function radioTrack(){return radioStation().tracks[stationState.track];}
+function syncRadioUI(){
+ const r=stationState,station=radioStation(),label=tr('Radio')+' · '+tr(station.name);
+ const text=r.on?(r.title?label+' · '+r.title:label):label+' · '+tr('Off');
+ const button=byId('radioBtn');
+ button.textContent=text;button.title=text;
+ byId('radioStatus').textContent=r.title?tr('Now playing')+' · '+r.title+(r.status?' · '+tr(r.status):''):
+  tr(station.name)+' · '+tr(r.status||(r.on?'No tracks configured':'Off'));
+ byId('radioPower').textContent=tr(r.on?'Radio off':'Radio on');
+ byId('radioPrevTrack').disabled=byId('radioNextTrack').disabled=!r.on||!station.tracks.length;
+ byId('radioRetry').hidden=!r.blocked||station.type!=='local';
+}
+function toggleRadioPanel(open=byId('radioPanel').hidden){
+ const panel=byId('radioPanel'),button=byId('radioBtn');
+ panel.hidden=!open;button.setAttribute('aria-expanded',String(open));byId('pauseRadio').setAttribute('aria-expanded',String(open));
+ if(open){syncRadioUI();byId('radioPower').focus();}
+}
+function activeRadioVoices(){
+ if(!FEATURES.radio||!stationState.on||!radioTrack()||settings.radioVolume===0)return 0;
+ const type=radioStation().type;
+ if(type==='synth')return 2;
+ if(type==='local')return Number(stationState.local&&!stationState.local.paused);
+ return Number(stationState.youtubeReady&&stationState.youtube?.getPlayerState?.()===1);
+}
+function showRadioVideo(visible){
+ const panel=byId('radioVideoPanel');
+ if(panel.hidden===!visible)return;
+ panel.hidden=!visible;
+ document.documentElement.classList.toggle('youtube-radio',visible);
+ resize();
+}
+function stopRadioTrack(keepVideoSpace=false){
+ const r=stationState;
+ r.generation++;r.title='';r.status='';r.blocked=false;r.playlistErrors=0;
+ if(r.local){
+  r.local.onended=r.local.onerror=null;
+  r.local.pause();
+  if(r.local.hasAttribute('src')){r.local.removeAttribute('src');r.local.load();}
+ }
+ if(r.youtube){r.youtube.stopVideo?.();r.youtube.destroy?.();r.youtube=null;}
+ r.youtubeReady=false;r.youtubeVolume=-1;r.youtubeLevel=0;r.youtubeAt=0;
+ if(!keepVideoSpace)showRadioVideo(false);
+ if(engine)audioTarget(engine.radio.master.gain,0,engine.context.currentTime);
+}
+function setRadioPower(on){
  if(!FEATURES.radio)return;
- unlockEngine();
- radioIndex=(radioIndex+1)%RADIO.stations.length;
- radioStep=0;if(engine)nextRadioAt=engine.context.currentTime;
- const name=RADIO.stations[radioIndex].name;
- byId('radioBtn').textContent=tr(radioIndex===0?'Radio':name);
- showToast(tr('Radio')+': '+tr(name));
+ if(on){
+  unlockEngine();stationState.on=true;selectRadioTrack(stationState.track);
+ }else{
+  stationState.on=false;stopRadioTrack();syncRadioUI();
+ }
+}
+function cycleRadio(direction=1){
+ if(!FEATURES.radio)return;
+ const r=stationState,wasOn=r.on;
+ if(wasOn||direction<0)r.index=(r.index+direction+stations.length)%stations.length;
+ r.track=0;settings.radioStation=radioStation().id;storeSettings();setRadioPower(true);
+}
+function changeRadioTrack(direction){
+ const r=stationState,track=radioTrack(),list=radioStation().tracks;
+ if(!r.on||!list.length)return;
+ if(track?.playlistId&&r.youtubeReady){
+  const playlistIndex=r.youtube.getPlaylistIndex?.(),length=r.youtube.getPlaylist?.()?.length||0;
+  if(playlistIndex>=0&&playlistIndex+direction>=0&&playlistIndex+direction<length){
+   r.youtube.playVideoAt(playlistIndex+direction);return;
+  }
+ }
+ selectRadioTrack(r.track+direction,direction);
+}
+function selectRadioTrack(index,direction=1,attempts=0){
+ const r=stationState,station=radioStation(),tracks=station.tracks;
+ stopRadioTrack(station.type==='youtube'&&!!tracks.length);
+ if(!r.on||!tracks.length){syncRadioUI();return;}
+ const token=r.generation;
+ r.track=(index%tracks.length+tracks.length)%tracks.length;
+ r.step=0;r.nextNote=engine?.context.currentTime||0;
+ if(station.type==='synth'){r.title=radioTrack().title;}
+ else if(attempts>=tracks.length){r.status='No playable tracks';showRadioVideo(false);}
+ else if(station.type==='local')startLocalTrack(radioTrack(),token,direction,attempts);
+ else startYoutubeTrack(radioTrack(),token,direction,attempts);
+ syncRadioUI();
+}
+function getLocalRadioPlayer(){
+ if(!stationState.local){
+  const r=stationState,context=engine.context;
+  const element=new Audio();element.preload='none';
+  const source=context.createMediaElementSource(element),gain=makeGain(context);
+  source.connect(gain);gain.connect(engine.master);
+  r.local=element;r.localGain=gain;
+ }
+ return stationState.local;
+}
+function watchLocalPlay(player,token,skip){
+ player.play().then(()=>{
+  if(token!==stationState.generation)return;
+  stationState.blocked=false;stationState.status='';syncRadioUI();
+ }).catch(error=>{
+  if(token!==stationState.generation||error.name==='AbortError')return;
+  if(error.name!=='NotAllowedError'){skip();return;}
+  stationState.blocked=true;stationState.status='Press Play to start';syncRadioUI();
+ });
+}
+async function startLocalTrack(track,token,direction,attempts){
+ const r=stationState,skip=()=>{if(token===r.generation)selectRadioTrack(r.track+direction,direction,attempts+1);};
+ if(!engine){r.status='Tap the game to enable audio';return;}
+ r.status='Loading';
+ let exists=false;
+ try{exists=track.file&&await requestAudioFile(track.file,true);}catch{}
+ if(token!==r.generation)return;
+ if(!exists){skip();return;}
+ const player=getLocalRadioPlayer();
+ player.onended=()=>{if(token===r.generation)selectRadioTrack(r.track+1);};
+ player.onerror=skip;
+ r.title=track.title||track.file.split('/').pop();
+ player.src=track.file;watchLocalPlay(player,token,skip);syncRadioUI();
+}
+function loadYoutubeAPI(){
+ if(window.YT?.Player)return Promise.resolve(window.YT);
+ if(stationState.youtubeLoading)return stationState.youtubeLoading;
+ const promise=new Promise((resolve,reject)=>{
+  const old=window.onYouTubeIframeAPIReady;
+  const timer=setTimeout(()=>reject(new Error('YouTube API timeout')),AUDIO_MIX.radio.youtubeTimeout);
+  window.onYouTubeIframeAPIReady=()=>{
+   clearTimeout(timer);
+   if(typeof old==='function')old();
+   resolve(window.YT);
+  };
+  loadExternalScript(AUDIO_MIX.radio.youtubeApi).catch(error=>{clearTimeout(timer);reject(error);});
+ });
+ stationState.youtubeLoading=promise.catch(error=>{stationState.youtubeLoading=null;throw error;});
+ return stationState.youtubeLoading;
+}
+async function startYoutubeTrack(track,token,direction,attempts){
+ const r=stationState,panel=byId('radioVideoPanel'),min=AUDIO_MIX.radio.minimumPlayer;
+ const skip=()=>{if(token===r.generation)selectRadioTrack(r.track+direction,direction,attempts+1);};
+ if(!audioActivated){r.status='Tap the game to enable audio';return;}
+ if(!track.videoId&&!track.playlistId){queueMicrotask(skip);return;}
+ if(innerWidth<min+16||innerHeight<min+16){r.status='Video player needs more screen space';showRadioVideo(false);return;}
+ r.status='Loading';showRadioVideo(true);
+ try{
+  const YT=await loadYoutubeAPI();
+  if(token!==r.generation)return;
+  const mount=document.createElement('div');panel.replaceChildren(mount);
+  r.youtube=new YT.Player(mount,{
+   width:panel.clientWidth,height:panel.clientHeight,
+   playerVars:{controls:1,playsinline:1,origin:location.origin},
+   events:{
+    onReady:({target})=>{
+     if(token!==r.generation)return;
+     r.youtubeReady=true;updateRadio(engine?.context.currentTime||0);
+     const visible=!document.hidden&&panel.clientWidth>=min&&panel.clientHeight>=min;
+     r.status=visible?'':'Press Play in the player';r.title=track.title||'';syncRadioUI();
+     if(track.playlistId)target[visible?'loadPlaylist':'cuePlaylist']({list:track.playlistId,listType:'playlist'});
+     else target[visible?'loadVideoById':'cueVideoById'](track.videoId);
+    },
+    onStateChange:({target,data})=>{
+     if(token!==r.generation)return;
+     if(data===YT.PlayerState.PLAYING){
+      if(document.hidden){target.pauseVideo();return;}
+      r.playlistErrors=0;r.title=target.getVideoData?.()?.title||track.title||'YouTube';r.status='';syncRadioUI();
+     }
+     if(data===YT.PlayerState.ENDED&&(!track.playlistId||
+      (target.getPlaylistIndex?.()??-1)+1>=(target.getPlaylist?.()?.length??0)))selectRadioTrack(r.track+1);
+    },
+    onAutoplayBlocked:()=>{
+     if(token!==r.generation)return;
+     r.status='Press Play in the player';syncRadioUI();
+    },
+    onError:({target})=>{
+     if(token!==r.generation)return;
+     const index=target.getPlaylistIndex?.(),length=target.getPlaylist?.()?.length||0;
+     if(track.playlistId&&index>=0&&index+1<length&&++r.playlistErrors<length)target.nextVideo();
+     else skip();
+    }
+   }
+  });
+ }catch{
+  if(token!==r.generation)return;
+  r.status='YouTube unavailable';showRadioVideo(false);syncRadioUI();
+ }
 }
 function updateRadio(now){
- if(!engine||!engine.radio)return;
- const r=engine.radio;
- if(!FEATURES.radio||radioIndex===0||mode!=='ride'){
-  r.master.gain.setTargetAtTime(0,now,.08);
-  return;
+ const state=stationState,station=radioStation(),track=radioTrack(),gain=radioVolume(AUDIO_MIX.radioGain,now);
+ const playing=FEATURES.radio&&state.on&&track;
+ const ducking=engine&&now<engine.duckUntil,time=ducking?AUDIO_MIX.duck.attack:AUDIO_MIX.duck.fade;
+ if(state.localGain)audioTarget(state.localGain.gain,playing&&station.type==='local'?gain:0,now,time);
+ if(state.youtubeReady){
+  const target=clamp(gain*settings.master*AUDIO_MIX.masterGain*100,0,100);
+  const tick=performance.now()/1000;
+  const dt=state.youtubeAt?Math.max(0,tick-state.youtubeAt):time;
+  state.youtubeAt=tick;
+  state.youtubeLevel=muted?0:mix(state.youtubeLevel,target,1-Math.exp(-dt/time));
+  const volume=Math.round(state.youtubeLevel);
+  if(volume!==state.youtubeVolume){state.youtube.setVolume(volume);state.youtubeVolume=volume;}
  }
- const st=RADIO.stations[radioIndex];
- r.master.gain.setTargetAtTime(RADIO.gain*settings.music,now,.06);
- r.lead.type=st.wave||'triangle';
- if(now>=nextRadioAt){
-  const stepDur=30/Math.max(40,st.bpm||80);
-  nextRadioAt=Math.max(now+stepDur*.5,nextRadioAt+stepDur);
-  const note=st.notes[radioStep%st.notes.length];
-  const bassNote=st.bass[Math.floor(radioStep/2)%st.bass.length];
-  r.lead.frequency.setTargetAtTime(note,now,.015);
-  r.leadGain.gain.cancelScheduledValues(now);
-  r.leadGain.gain.setValueAtTime(.001,now);
-  r.leadGain.gain.linearRampToValueAtTime(.42,now+.02);
-  r.leadGain.gain.exponentialRampToValueAtTime(.08,now+stepDur*.9);
-  if(radioStep%2===0){
-   r.bass.frequency.setTargetAtTime(bassNote,now,.015);
-   r.bassGain.gain.cancelScheduledValues(now);
-   r.bassGain.gain.setValueAtTime(.001,now);
-   r.bassGain.gain.linearRampToValueAtTime(.55,now+.015);
-   r.bassGain.gain.exponentialRampToValueAtTime(.08,now+stepDur*1.8);
-  }
-  radioStep++;
+ if(!engine)return;
+ const r=engine.radio,synth=playing&&station.type==='synth';
+ audioTarget(r.master.gain,synth?gain:0,now,time);
+ if(!synth||now<state.nextNote)return;
+ const p=AUDIO_MIX.radio.synth,stepDur=30/Math.max(p.minBpm,track.bpm),step=state.step++;
+ state.nextNote=now+stepDur;
+ r.lead.type=track.wave;
+ r.lead.frequency.setTargetAtTime(track.notes[step%track.notes.length],now,.015);
+ r.leadGain.gain.cancelScheduledValues(now);r.leadGain.gain.setValueAtTime(.001,now);
+ r.leadGain.gain.linearRampToValueAtTime(p.leadPeak,now+.02);
+ r.leadGain.gain.exponentialRampToValueAtTime(p.tail,now+stepDur*.9);
+ if(step%2===0){
+  r.bass.frequency.setTargetAtTime(track.bass[Math.floor(step/2)%track.bass.length],now,.015);
+  r.bassGain.gain.cancelScheduledValues(now);r.bassGain.gain.setValueAtTime(.001,now);
+  r.bassGain.gain.linearRampToValueAtTime(p.bassPeak,now+.015);
+  r.bassGain.gain.exponentialRampToValueAtTime(p.tail,now+stepDur*1.8);
  }
+}
+byId('pauseRadio').onclick=()=>toggleRadioPanel();
+byId('radioPower').onclick=()=>setRadioPower(!stationState.on);
+byId('radioPrevStation').onclick=()=>cycleRadio(-1);
+byId('radioNextStation').onclick=()=>cycleRadio(1);
+byId('radioPrevTrack').onclick=()=>changeRadioTrack(-1);
+byId('radioNextTrack').onclick=()=>changeRadioTrack(1);
+function closeRadioPanel(){toggleRadioPanel(false);byId(mode==='setup'||mode==='pause'?'pauseRadio':'radioBtn').focus();}
+byId('radioClose').onclick=closeRadioPanel;
+byId('radioRetry').onclick=()=>{
+ if(stationState.local)watchLocalPlay(stationState.local,stationState.generation,()=>changeRadioTrack(1));
+};
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&stationState.youtubeReady)stationState.youtube.pauseVideo();
+});
+function createSynthRadio(context,output){
+ const master=makeGain(context),filter=makeFilter(context,'lowpass',AUDIO_MIX.radio.synth.filter);
+ const leadGain=makeGain(context),bassGain=makeGain(context);
+ leadGain.connect(filter);filter.connect(master);bassGain.connect(master);master.connect(output);
+ return {master,leadGain,bassGain,lead:makeOscillator(context,'triangle',220,leadGain),
+  bass:makeOscillator(context,'sine',110,bassGain)};
+}
+function radioVolume(level,now){
+ const duck=engine&&now<engine.duckUntil?AUDIO_MIX.duck.level:1;
+ return settings.radioVolume*level*duck*(mode==='ride'?1:AUDIO_MIX.pausedRadio);
+}
+function makePulseBuffers(context){
+ const p=AUDIO_MIX.pulse,frames=Math.ceil(context.sampleRate*p.period);
+ const pulse=context.createBuffer(1,frames,context.sampleRate),envelope=context.createBuffer(1,frames,context.sampleRate);
+ const samples=pulse.getChannelData(0),control=envelope.getChannelData(0);
+ let dc=0;
+ for(let i=0;i<frames*p.length;i++){
+  const phase=i/frames,tail=1-phase/p.length,rise=Math.min(phase/p.attack,1);
+  control[i]=tail*rise*Math.exp(-p.envelopeDecay*phase);
+  const thump=Math.sin(phase*p.period*p.rumbleHz*2*Math.PI)*p.rumble*Math.exp(-phase*p.rumbleDecay);
+  samples[i]=(thump+(Math.random()*2-1)*p.noise*Math.exp(-phase*p.noiseDecay))*tail*rise;
+  dc+=samples[i];
+ }
+ for(let i=0;i<frames;i++)samples[i]-=dc/frames;
+ return {pulse,envelope};
+}
+function makeShaper(context){
+ const p=AUDIO_MIX.pulse,curve=new Float32Array(p.shaperSize);
+ for(let i=0;i<curve.length;i++)curve[i]=Math.tanh(p.drive*(2*i/(curve.length-1)-1))/Math.tanh(p.drive);
+ const grit=context.createWaveShaper();grit.curve=curve;return grit;
+}
+function riderAudioOutput(context,output){
+ const gain=makeGain(context);
+ const panner=context.createStereoPanner?context.createStereoPanner():null;
+ if(panner){gain.connect(panner);panner.connect(output);}else gain.connect(output);
+ return {gain,pan:panner?.pan};
+}
+function attachHarmonic(context,rider,index){
+ const spec=AUDIO_MIX.engine.harmonics[index],gain=makeGain(context);
+ gain.connect(rider.pulseGate);
+ return {gain:gain.gain,node:gain,osc:makeOscillator(context,spec.type,1,gain),spec};
+}
+function syncAudioProfile(){
+ if(!engine)return;
+ for(const rider of engine.riders){
+  if(tv.enabled&&rider.high){
+   rider.high.osc.stop();rider.high.osc.disconnect();rider.high.node.disconnect();rider.high=null;
+  }else if(!tv.enabled&&!rider.high)rider.high=attachHarmonic(engine.context,rider,1);
+ }
+}
+function makeRiderAudio(context,engines,effects,noise,buffers){
+ const profile=AUDIO_MIX.engine,fx=AUDIO_MIX.noise,p=AUDIO_MIX.pulse;
+ const motor=riderAudioOutput(context,engines),road=riderAudioOutput(context,effects);
+ const synth=makeGain(context,1),thump=makeGain(context),pulseGate=makeGain(context);
+ const grit=makeShaper(context),filter=makeFilter(context,'lowpass',600),exhaust=makeFilter(context,'bandpass',180,p.resonanceQ);
+ const exhaustGain=makeGain(context,profile.brakingGain),pulse=loopBuffer(context,buffers.pulse,thump);
+ const gate=loopBuffer(context,buffers.envelope,pulseGate.gain);
+ thump.connect(grit);pulseGate.connect(grit);grit.connect(filter);filter.connect(synth);
+ filter.connect(exhaust);exhaust.connect(exhaustGain);exhaustGain.connect(synth);synth.connect(motor.gain);
+ const wind=makeNoiseBed(context,noise,road.gain,'lowpass',fx.windHz);
+ const skid=makeNoiseBed(context,noise,road.gain,'bandpass',fx.skidHz,fx.skidQ);
+ const wet=makeNoiseBed(context,noise,road.gain,'highpass',fx.wetHz);
+ const nitro=makeNoiseBed(context,noise,road.gain,'highpass',fx.boostHz);
+ const flutter=makeGain(context);
+ flutter.connect(nitro.filter.frequency);
+ const flutterOsc=makeOscillator(context,'triangle',fx.flutterHz,flutter);
+ const pop=makeEffectVoice(context,noise,road.gain,AUDIO_MIX.voices.pop);
+ const rider={motor,road,synth,thump:thump.gain,pulseGate,pulse,gate,filter,exhaust,exhaustGain:exhaustGain.gain,
+  wind,skid,wet,nitro,flutter:flutter.gain,flutterOsc,pop,rpm:BIKES.Commuter.sound.idle,gear:0,
+  shiftUntil:0,nextPop:0,wasOnGas:false,active:0,riding:false,high:null,samples:null};
+ rider.low=attachHarmonic(context,rider,0);
+ if(!tv.enabled)rider.high=attachHarmonic(context,rider,1);
+ return rider;
+}
+function makeHorn(context,output){
+ const spec=AUDIO_MIX.horn,gain=makeGain(context),filter=makeFilter(context,'lowpass',spec.filter,1.25);
+ gain.connect(filter);filter.connect(output);
+ for(const tone of spec.tones)makeOscillator(context,spec.shape,tone,gain);
+ return {gain:gain.gain,until:0};
+}
+function playHorn(now,slot){
+ duckRadio(now);
+ const h=AUDIO_MIX.horn,voice=engine.horns[slot-1],g=voice.gain,floor=AUDIO_MIX.envelopeFloor;
+ if(playSampleHorn(slot))return;
+ playSynthHorn(now,voice,g,floor,h);
+}
+function playSynthHorn(now,voice,g=voice.gain,floor=AUDIO_MIX.envelopeFloor,h=AUDIO_MIX.horn){
+ g.cancelScheduledValues(now);
+ for(let i=0;i<2;i++){
+  const start=now+i*(h.width+h.gap),end=start+h.width;
+  g.setValueAtTime(floor,start);g.exponentialRampToValueAtTime(h.gain,start+h.attack);
+  g.setValueAtTime(h.gain,end-h.release);g.exponentialRampToValueAtTime(floor,end);
+  g.setValueAtTime(0,end+.001);
+ }
+ voice.until=now+2*h.width+h.gap;
+}
+function acceptAudioGesture(event){
+ if(!event.isTrusted)return;
+ const first=!audioActivated;audioActivated=true;unlockEngine();
+ if(first&&stationState.on&&stationState.status==='Tap the game to enable audio')selectRadioTrack(stationState.track);
 }
 function unlockEngine(){
  const Audio=window.AudioContext||window.webkitAudioContext;
- if(!Audio||!FEATURES.sound)return;
+ if(!audioActivated||!Audio||!FEATURES.sound)return;
  if(!engine){
-  const context=new Audio(), motor=context.createOscillator();
-  const filter=context.createBiquadFilter(), volume=context.createGain();
-  filter.type='lowpass';filter.Q.value=.65;filter.frequency.value=currentExhaust().filterHz;
-  motor.frequency.value=currentExhaust().idle;volume.gain.value=0;
-  motor.connect(filter);filter.connect(volume);const master=context.createGain();master.gain.value=muted?0:SOUND.master*settings.master;const effects=context.createGain();effects.gain.value=settings.effects;effects.connect(master);volume.connect(effects);master.connect(context.destination);
-  const noise=context.createBuffer(1,context.sampleRate*2,context.sampleRate),samples=noise.getChannelData(0);
-  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
-  function bed(type,hz){
-   const src=context.createBufferSource(),tone=context.createBiquadFilter(),gain=context.createGain();
-   src.buffer=noise;src.loop=true;tone.type=type;tone.frequency.value=hz;gain.gain.value=0;
-   src.connect(tone);tone.connect(gain);gain.connect(effects);src.start();return gain;
-  }
-  const ambient=bed('lowpass',SOUND.ambientHz),skid=bed('bandpass',SOUND.skidHz),boost=bed('highpass',SOUND.nitroHz),rain=bed('bandpass',WEATHER.rain.soundHz);
-  const rMaster=context.createGain(),rFilter=context.createBiquadFilter(),rLead=context.createOscillator(),rBass=context.createOscillator(),rLeadGain=context.createGain(),rBassGain=context.createGain();
-  rMaster.gain.value=0;rFilter.type='lowpass';rFilter.frequency.value=1200;rMaster.connect(master);rFilter.connect(rMaster);
-  rLead.type='triangle';rBass.type='sine';rLeadGain.gain.value=0;rBassGain.gain.value=0;
-  rLead.connect(rLeadGain);rLeadGain.connect(rFilter);
-  rBass.connect(rBassGain);rBassGain.connect(rMaster);
-  rLead.start();rBass.start();
-  nextRadioAt=context.currentTime;
-  nextBark=context.currentTime+SOUND.barkInterval;nextBell=context.currentTime+SOUND.bellInterval;
-  motor.start();engine={context,motor,filter,volume,master,effects,noise,ambient,skid,boost,rain,radio:{master:rMaster,filter:rFilter,lead:rLead,bass:rBass,leadGain:rLeadGain,bassGain:rBassGain}};
-  applyExhaustWave();
+  let context;
+  try{context=tv.enabled?new Audio({sampleRate:AUDIO_MIX.tvSampleRate}):new Audio();}
+  catch{context=new Audio();}
+  const master=makeGain(context),engines=makeGain(context),effects=makeGain(context);
+  const limiter=context.createDynamicsCompressor();
+  for(const [name,value] of Object.entries(AUDIO_MIX.limiter))limiter[name].value=value;
+  engines.connect(master);effects.connect(master);master.connect(limiter);limiter.connect(context.destination);
+  const b=context.createBuffer(1,Math.ceil(AUDIO_MIX.noise.seconds*context.sampleRate),context.sampleRate),data=b.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  const noise=loopBuffer(context,b),buffers=makePulseBuffers(context);
+  const riders=[makeRiderAudio(context,engines,effects,noise,buffers),makeRiderAudio(context,engines,effects,noise,buffers)];
+  const voices={};
+  for(const [id,spec] of Object.entries(AUDIO_MIX.voices))if(id!=='pop')voices[id]=makeEffectVoice(context,noise,effects,spec);
+  const rain=makeNoiseBed(context,noise,effects,'bandpass',WEATHER.rain.soundHz);
+  const ambient=makeNoiseBed(context,noise,effects,'lowpass',AUDIO_MIX.ambient.hz);
+  const radio=createSynthRadio(context,master);
+  engine={context,master,engines,effects,limiter,riders,voices,effectList:Object.values(voices),rain,ambient,radio,
+   horns:riders.map(r=>makeHorn(context,r.road.gain)),exhaust:currentExhaust(),
+   nextUpdate:0,lastUpdate:context.currentTime,duckUntil:0,voiceCount:0,sampleHorn:null};
+  stationState.nextNote=context.currentTime;
+  nextBark=context.currentTime+AUDIO_MIX.ambient.barkInterval;
+  nextBell=context.currentTime+AUDIO_MIX.ambient.bellInterval;
+  updateAudioMix();prepareSamples();
  }
- if(engine.context.state==='suspended')engine.context.resume().catch(()=>{});
+ if(!engine.resuming&&['suspended','interrupted'].includes(engine.context.state)){
+  engine.resuming=engine.context.resume().catch(()=>{}).finally(()=>{engine.resuming=null;});
+ }
 }
-function updateEngine(){
- if(!engine)return;
- const {context,motor,filter,volume}=engine,now=context.currentTime,ex=currentExhaust();
- const moving=Math.abs(velocity), gas=pressed('KeyW','ArrowUp'), reverse=pressed('KeyS','ArrowDown')&&velocity<=0;
- const throttle=(gas||reverse||(pressed('KeyN')&&nitroCharge>0))&&!pressed('KeyB');
- const audible=mode==='ride'&&!walking&&!stunt.crash&&started&&(moving>.08||throttle);
- volume.gain.setTargetAtTime(audible?(throttle?SOUND.engineGasGain:SOUND.engineCoastGain):0,now,.055);
- const riding=mode==='ride';
- engine.ambient.gain.setTargetAtTime(riding&&FEATURES.ambient?SOUND.ambient:0,now,.12);
- engine.skid.gain.setTargetAtTime(riding&&!walking&&!stunt.air&&moving>2&&pressed('KeyB','KeyS','ArrowDown')?SOUND.skid:0,now,.05);
- engine.boost.gain.setTargetAtTime(riding&&!walking&&!stunt.air&&nitroCharge>0&&pressed('KeyN')&&!pressed('KeyB','KeyS','ArrowDown')?SOUND.nitro:0,now,.07);
- if(engine.rain)engine.rain.gain.setTargetAtTime(riding&&FEATURES.weather&&rainAmount>.05?WEATHER.rain.soundGain*rainAmount:0,now,.15);
+function riderHarmonic(harmonic,rate,rev,load,profile,exhaust,now){
+ if(!harmonic)return;
+ audioTarget(harmonic.osc.frequency,rate*harmonic.spec.octave,now);
+ audioTarget(harmonic.gain,harmonic.spec.gain*profile.harmonics*mix(AUDIO_MIX.engine.harmonicIdle,1,load)*mix(AUDIO_MIX.engine.harmonicLowRev,1,rev)/exhaust.harmonicScale,now);
+}
+function riderAudio(r,s,slot,now,elapsedAudio,split,riding){
+ const preset=selectedBike.sound,g=AUDIO_MIX.gear,e=AUDIO_MIX.engine,n=AUDIO_MIX.noise;
+ if(!riding){
+  if(r.riding){
+   audioTarget(r.motor.gain.gain,0,now);audioTarget(r.road.gain.gain,0,now);
+   r.rpm=preset.idle;r.gear=0;r.active=0;r.wasOnGas=false;r.shiftUntil=0;
+  }
+  r.riding=false;return;
+ }
+ r.riding=true;
+ const input=getPlayerInput(slot),kmh=Math.abs(s.velocity)*3.6;
+ const on=riding&&!(slot===1&&walking)&&!s.stunt.crash&&(slot===1?p1FinishTime===null:p2.finishTime===null);
+ const boost=on&&(slot===1?p1Boosting:p2Boosting),gas=on&&!input.hand&&(input.gas||boost||input.brake&&s.velocity<=0);
+ const revRange=preset.redline-preset.idle,roadRpm=revRange*(kmh/(SPEED_CONFIG.MAX_SPEED*selectedBike.speed))*g.resistance;
+ let gear=r.gear;
+ if(!on||kmh<g.stopKmh)gear=0;
+ else if(now>=r.shiftUntil){
+  if(gear<g.ratios.length-1&&roadRpm*g.ratios[gear]>=revRange*g.up)gear++;
+  else if(gear>0&&roadRpm*g.ratios[gear]<revRange*g.down)gear--;
+ }
+ if(on&&gear!==r.gear&&kmh>=g.stopKmh){
+  r.shiftUntil=now+g.shiftCut;playEffectVoice(r.pop,now,e.shiftPop);
+ }
+ r.gear=gear;
+ const load=gas&&now>=r.shiftUntil?1:0;
+ const rpmTarget=clamp(preset.idle+roadRpm*g.ratios[gear]+revRange*(load*g.throttleRpm+(s.stunt.air?g.airRpm:0)),preset.idle,preset.redline);
+ const approach=rpmTarget>r.rpm?g.rise:g.fall;
+ r.rpm=mix(r.rpm,rpmTarget,1-Math.exp(-elapsedAudio/approach));
+ const rev=clamp((r.rpm-preset.idle)/revRange,0,1),firingRate=r.rpm/120;
+ const ex=engine.exhaust;
+ const brakeTone=on&&!gas&&kmh>e.brakingSpeed?rev:0;
+ const cam=slot===2?p2.cam:cameraState,dx=s.x-cam.x,dz=s.z-cam.z;
+ const cx=cam.tx-cam.x,cz=cam.tz-cam.z,distance=Math.hypot(dx,dz);
+ const stereo=AUDIO_MIX.spatial,side=(dx*cz-dz*cx)/(Math.hypot(cx,cz)||1);
+ const pan=split?clamp((slot===1?-stereo.splitPan:stereo.splitPan)-side/stereo.panDistance,-1,1):0;
+ const level=(split?stereo.splitGain:1)/(1+Math.max(0,distance-stereo.referenceDistance)*stereo.falloff);
+ if(r.motor.pan){audioTarget(r.motor.pan,pan,now);audioTarget(r.road.pan,pan,now);}
+ audioTarget(r.motor.gain.gain,on?level*(e.idleGain+e.loadGain*mix(rev*e.coastGain,1,load))*(now<r.shiftUntil?e.cutGain:1):0,now);
+ audioTarget(r.road.gain.gain,riding?level:0,now);
+ audioTarget(r.pulse.playbackRate,firingRate*r.pulse.buffer.duration,now);
+ audioTarget(r.gate.playbackRate,firingRate*r.gate.buffer.duration,now);
+ audioTarget(r.thump,preset.body*mix(g.idleLoad,1,Math.max(rev,load)),now);
+ audioTarget(r.filter.frequency,preset.filter+e.rpmFilter*rev+load*e.throttleFilter+(ex.filterHz-e.exhaustReferenceHz)*e.exhaustFilterWeight,now);
+ audioTarget(r.exhaust.frequency,preset.resonance+brakeTone*e.brakingFilter+rev*e.exhaustRevHz,now);
+ audioTarget(r.exhaustGain,e.brakingGain+brakeTone,now);
+ riderHarmonic(r.low,firingRate,rev,load,preset,ex,now);
+ riderHarmonic(r.high,firingRate,rev,load,preset,ex,now);
+ if(on&&now>=r.shiftUntil&&!gas&&rev>e.backfireMinRev&&now>=r.nextPop&&(r.wasOnGas||Math.random()<e.coastPopChance)){
+  playEffectVoice(r.pop,now,e.coastPop);
+  r.nextPop=now+mix(e.backfireGap[0],e.backfireGap[1],Math.random());
+ }
+ r.wasOnGas=gas;
+ const speed=kmh/3.6,slip=clamp(Math.abs(s.steer)*n.steerSlip+(input.brake||input.hand?n.brakeSlip:0)+(slot===1?Math.abs(driftSlip)*n.driftSlip:0)-n.skidThreshold,0,1);
+ const skid=on&&!s.stunt.air?slip*clamp(speed/n.skidSpeed,0,1):0,wind=on?clamp(speed/n.windSpeed,0,1):0;
+ const wet=on&&!s.stunt.air?rainAmount*wind:0,sampled=syncRiderSamples(r,rev,skid,now);
+ audioTarget(r.skid.gain.gain,sampled.skid?0:skid*n.skidGain,now);
+ audioTarget(r.wind.gain.gain,wind*wind*n.windGain,now);audioTarget(r.wind.filter.frequency,n.windHz+wind*n.windOpenHz,now);
+ audioTarget(r.wet.gain.gain,wet*n.wetGain,now);
+ audioTarget(r.nitro.gain.gain,boost?n.boostGain:0,now);audioTarget(r.flutter,boost?n.boostHz*n.flutterGain:0,now);
+ r.active=(on?(sampled.engine||3+Number(!!r.high)):0)+Number(skid>0)+Number(wind>0)+Number(wet>0)+Number(boost)*2;
+}
+function updateEngine(force=false){
+ if(!engine||engine.context.state!=='running'){
+  if(stationState.youtubeReady)updateRadio(0);
+  return;
+ }
+ const now=engine.context.currentTime,riding=mode==='ride',split=isTwoPlayer();
+ if(!force&&now<engine.nextUpdate)return;
+ engine.nextUpdate=now+1/(tv.enabled?AUDIO_MIX.tvFps:AUDIO_MIX.fps);
+ const dt=clamp(now-engine.lastUpdate,.008,.15);engine.lastUpdate=now;
+ riderAudio(engine.riders[0],p1,1,now,dt,split,riding);
+ riderAudio(engine.riders[1],p2,2,now,dt,split,riding&&split);
+ const ambient=riding&&FEATURES.ambient;
+ audioTarget(engine.ambient.gain.gain,ambient?AUDIO_MIX.ambient.gain:0,now,AUDIO_MIX.release);
+ audioTarget(engine.rain.gain.gain,riding&&FEATURES.weather?WEATHER.rain.soundGain*rainAmount:0,now,AUDIO_MIX.release);
+ if(ambient&&now>nextBark){effect('bark');effect('bark',AUDIO_MIX.ambient.barkEcho);nextBark=now+AUDIO_MIX.ambient.barkInterval;}
+ if(ambient&&now>nextBell){effect('bell');nextBell=now+AUDIO_MIX.ambient.bellInterval;}
+ let voices=Number(ambient)+Number(riding&&rainAmount>.05);
+ for(const r of engine.riders)voices+=r.active+Number(now<r.pop.until);
+ for(const v of engine.effectList)voices+=Number(now<v.until);
+ for(const h of engine.horns)if(now<h.until)voices+=AUDIO_MIX.horn.tones.length;
+ if(engine.sampleHorn)for(const sample of engine.sampleHorn)if(!sample.paused)voices++;
+ engine.voiceCount=muted?0:(settings.bikeMuted?0:voices)+activeRadioVoices();
  updateRadio(now);
- if(riding&&FEATURES.ambient&&now>nextBark){effect('bark');effect('bark',SOUND.barkEcho);nextBark=now+SOUND.barkInterval;}
- if(riding&&FEATURES.ambient&&now>nextBell){effect('bell');nextBell=now+SOUND.bellInterval;}
- if(!audible)return;
- const iScale=selectedBike.idleScale||1,pScale=selectedBike.pitchScale||1,fScale=selectedBike.filterScale||1;
- motor.frequency.setTargetAtTime((ex.idle*iScale)+moving*(ex.pitch*pScale)+(throttle?SOUND.engineThrottlePitch:0),now,.095);
- filter.frequency.setTargetAtTime(((ex.filterHz*.78)*fScale)+moving*24+(throttle?360:0),now,.09);
+}
+const noAudioSamples={engine:0,skid:false};
+let mediaWorker=null,mediaRequestId=0,sampleLoad=null;
+const pendingMedia=new Map();
+async function mediaRequest(url,probe){
+ let response=await fetch(url,{method:probe?'HEAD':'GET'});
+ if(probe&&(response.status===405||response.status===501))
+  response=await fetch(url,{headers:{Range:'bytes=0-0'}});
+ if(!response.ok||response.headers.get('content-type')?.includes('text/html'))return null;
+ return probe?true:await response.arrayBuffer();
+}
+function mediaProbeWorker(){
+ self.onmessage=async({data:{id,url,probe}})=>{
+  let value=null;
+  try{value=await mediaRequest(url,probe);}catch{}
+  self.postMessage({id,value},value instanceof ArrayBuffer?[value]:[]);
+ };
+}
+function requestAudioFile(path,probe=false){
+ const url=new URL(path,location.href).href;
+ if(!mediaWorker&&typeof Worker!=='undefined'){
+  // Optional resources can legitimately be absent. Keep speculative requests out of the page.
+  const code=mediaRequest.toString()+';('+mediaProbeWorker.toString()+')();';
+  const blob=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+  try{
+   mediaWorker=new Worker(blob);
+   mediaWorker.onmessage=({data:{id,value}})=>pendingMedia.get(id)?.(value);
+  }catch{}finally{URL.revokeObjectURL(blob);}
+ }
+ if(!mediaWorker)return mediaRequest(url,probe).catch(()=>null);
+ return new Promise(resolve=>{
+  const id=++mediaRequestId;
+  const done=value=>{clearTimeout(timeout);pendingMedia.delete(id);resolve(value);};
+  const timeout=setTimeout(()=>done(null),AUDIO_MIX.assetTimeout);
+  pendingMedia.set(id,done);mediaWorker.postMessage({id,url,probe});
+ });
+}
+function sampleLoop(context,buffer,output,scale){
+ if(!buffer)return null;
+ const gain=makeGain(context);gain.connect(output);
+ return {gain:gain.gain,source:loopBuffer(context,buffer,gain),scale};
+}
+function prepareSamples(){
+ if(!engine||!FEATURES.engineSamples||settings.engineMode!=='samples'||sampleLoad)return;
+ const {context,riders}=engine,p=AUDIO_MIX.samples;
+ const load=async file=>{
+  const bytes=await requestAudioFile(file);
+  if(!bytes)return null;
+  try{return await context.decodeAudioData(bytes);}catch{return null;}
+ };
+ sampleLoad=Promise.all([load(p.idle),load(p.mid),load(p.high),load(p.skid),requestAudioFile(p.horn)])
+  .then(([idle,mid,high,skid,horn])=>{
+   for(const r of riders){
+    r.samples={engine:idle&&mid&&high?[idle,mid,high].map(b=>sampleLoop(context,b,r.motor.gain,p.engineGain)):null,
+     skid:sampleLoop(context,skid,r.road.gain,p.skidGain),state:{engine:0,skid:false}};
+   }
+   if(horn){
+    try{
+     makeHornSamples(horn,context,riders,p.hornGain);
+    }catch{}
+   }
+  }).catch(()=>{});
+}
+function makeHornSamples(bytes,context,riders,level){
+ const url=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
+ engine.sampleHorn=riders.map(r=>{
+  const element=new Audio(url),source=context.createMediaElementSource(element);
+  const gain=makeGain(context,level);source.connect(gain);gain.connect(r.road.gain);
+  return element;
+ });
+}
+function syncRiderSamples(r,rev,skid,now){
+ const samples=r.samples;
+ if(!samples)return noAudioSamples;
+ const enabled=settings.engineMode==='samples',useEngine=enabled&&!!samples.engine,useSkid=enabled&&!!samples.skid;
+ const p=AUDIO_MIX.samples,profile=selectedBike.sound;
+ audioTarget(r.synth.gain,useEngine?0:1,now);
+ let count=0;
+ if(samples.engine){
+  const [idle,mid,high]=p.anchors;
+  const first=1-clamp((rev-idle)/(mid-idle),0,1),last=clamp((rev-mid)/(high-mid),0,1);
+  for(let i=0;i<samples.engine.length;i++){
+   const loop=samples.engine[i],weight=i===0?first:i===1?1-first-last:last;
+   const anchor=mix(profile.idle,profile.redline,p.anchors[i]);
+   audioTarget(loop.source.playbackRate,clamp(r.rpm/anchor,p.pitch[0],p.pitch[1]),now);
+   audioTarget(loop.gain,useEngine?Math.sqrt(Math.max(0,weight))*loop.scale:0,now);
+   if(useEngine&&weight>0)count++;
+  }
+ }
+ if(samples.skid)audioTarget(samples.skid.gain,useSkid?skid*samples.skid.scale:0,now);
+ samples.state.engine=count;samples.state.skid=useSkid;return samples.state;
+}
+function playSampleHorn(slot){
+ const sample=settings.engineMode==='samples'?engine.sampleHorn?.[slot-1]:null;
+ if(!sample||sample.readyState<2||sample.error)return false;
+ sample.currentTime=0;
+ sample.play().catch(()=>playSynthHorn(engine.context.currentTime,engine.horns[slot-1]));
+ return true;
 }
 let cameraMode=0,returnMode='ride',helpReturn='ride',cStoppie=false;
 let orbitAngle=0,orbitElevation=CAMERA.orbitElevation,orbitDistance=CAMERA.orbitRadius,drag=null;
@@ -3217,7 +3804,7 @@ function closeHelp(){
 let phoneReturn='setup';
 function showPhonePanel(){
  if(!['setup','pause'].includes(mode))return;
- phoneReturn=mode;mode='phone';byId('pauseSettings').hidden=true;clearInput();updateEngine();
+ phoneReturn=mode;mode='phone';byId('pauseSettings').hidden=true;byId('pauseRadio').hidden=true;clearInput();updateEngine();
  byId('setup').hidden=true;byId('helpText').hidden=true;byId('garagePanel').hidden=true;byId('achievementsPanel').hidden=true;byId('racePanel').hidden=true;byId('restart').hidden=true;byId('garageBtn').hidden=true;byId('badgesBtn').hidden=true;byId('connectPhone').hidden=true;byId('raceBtn').hidden=true;byId('rematchBtn').hidden=true;
  byId('phonePanel').hidden=false;byId('overlay').hidden=false;byId('pause').disabled=true;
  byId('title').textContent='Connect Phone';byId('time').textContent='';byId('action').textContent='Back';
@@ -3232,7 +3819,7 @@ function closePhonePanel(){
 let raceReturn='setup';
 function showRacePanel(){
  if(!['setup','pause'].includes(mode))return;
- raceReturn=mode;mode='race';syncRaceNameEditor();byId('pauseSettings').hidden=true;clearInput();updateEngine();
+ raceReturn=mode;mode='race';syncRaceNameEditor();byId('pauseSettings').hidden=true;byId('pauseRadio').hidden=true;clearInput();updateEngine();
  byId('setup').hidden=true;byId('helpText').hidden=true;byId('garagePanel').hidden=true;byId('achievementsPanel').hidden=true;byId('phonePanel').hidden=true;byId('restart').hidden=true;byId('garageBtn').hidden=true;byId('badgesBtn').hidden=true;byId('connectPhone').hidden=true;byId('raceBtn').hidden=true;byId('rematchBtn').hidden=true;
  byId('racePanel').hidden=false;byId('overlay').hidden=false;byId('pause').disabled=true;
  byId('title').textContent='Race a Friend';byId('time').textContent='';byId('action').textContent='Back';
@@ -3270,7 +3857,7 @@ function setTvMode(enabled){
  if(tv.enabled===enabled)return;
  tv.enabled=enabled;tv.emergency=false;tv.scale=PERF_TV.startScale;
  resetPerfWindow();emergencyTime=0;nextRender=0;
- syncTvUi();applyQualityPreset(settings.quality);resize();
+ syncTvUi();syncAudioProfile();applyQualityPreset(settings.quality);resize();
 }
 function syncTvUi(){
  document.documentElement.classList.toggle('tv-mode',tv.enabled);
@@ -3307,7 +3894,7 @@ byId('viewMode').hidden=!FEATURES.cameraModes;byId('photoButton').hidden=!FEATUR
 byId('radioBtn').hidden=!FEATURES.radio;
 byId('weatherBtn').hidden=!FEATURES.weather;byId('festivalBtn').hidden=!FEATURES.festival;byId('clipBtn').hidden=!FEATURES.clipRecording;
 byId('touchHorn').hidden=!FEATURES.horn;byId('touchWalk').hidden=!FEATURES.walkMode;
-byId('viewMode').onclick=cycleView;byId('photoButton').onclick=enterPhoto;byId('exitPhoto').onclick=exitPhoto;byId('radioBtn').onclick=cycleRadio;
+byId('viewMode').onclick=cycleView;byId('photoButton').onclick=enterPhoto;byId('exitPhoto').onclick=exitPhoto;byId('radioBtn').onclick=toggleRadioPanel;
 byId('helpButton').onclick=showHelp;byId('restart').onclick=setupRide;byId('connectPhone').onclick=showPhonePanel;byId('raceBtn').onclick=showRacePanel;
 byId('weatherBtn').onclick=cycleWeather;byId('festivalBtn').onclick=cycleFestival;byId('clipBtn').onclick=()=>saveClip();
 byId('touchHorn').addEventListener('pointerdown',e=>{e.preventDefault();soundHorn();});
@@ -3382,7 +3969,7 @@ function applyGarageLoadout(syncPickers=true){
    if(p.mesh){p.mesh.visible=p.visible;if(stk.color)p.mesh.material.color.set(stk.color);}
   }
  }
- applyExhaustWave();
+ applyExhaustProfile();
 }
 let wheelieHoldSec=0;
 let parkBestCombo=(()=>{try{return Math.max(0,Math.floor(Number(localStorage.getItem(STUNT_PARK.storageKey))||0));}catch{return 0;}})();
@@ -3422,7 +4009,7 @@ function renderAchievementsPanel(){
 let badgesReturn='setup';
 function showAchievementsPanel(){
  if(!FEATURES.achievements||!['setup','pause'].includes(mode))return;
- badgesReturn=mode;mode='badges';syncRaceNameEditor();byId('pauseSettings').hidden=true;clearInput();updateEngine();
+ badgesReturn=mode;mode='badges';syncRaceNameEditor();byId('pauseSettings').hidden=true;byId('pauseRadio').hidden=true;clearInput();updateEngine();
  byId('setup').hidden=true;byId('helpText').hidden=true;byId('garagePanel').hidden=true;byId('phonePanel').hidden=true;byId('racePanel').hidden=true;
  byId('restart').hidden=true;byId('garageBtn').hidden=true;byId('badgesBtn').hidden=true;byId('connectPhone').hidden=true;byId('raceBtn').hidden=true;byId('rematchBtn').hidden=true;
  byId('achievementsPanel').hidden=false;byId('overlay').hidden=false;byId('pause').disabled=true;
@@ -3437,7 +4024,7 @@ byId('badgesBtn').onclick=showAchievementsPanel;
 let garageTab='colours',garageReturn='setup';
 function showGaragePanel(){
  if(!FEATURES.garage||!['setup','pause'].includes(mode))return;
- garageReturn=mode;mode='garage';syncRaceNameEditor();byId('pauseSettings').hidden=true;clearInput();updateEngine();
+ garageReturn=mode;mode='garage';syncRaceNameEditor();byId('pauseSettings').hidden=true;byId('pauseRadio').hidden=true;clearInput();updateEngine();
  byId('setup').hidden=true;byId('helpText').hidden=true;byId('achievementsPanel').hidden=true;byId('phonePanel').hidden=true;byId('racePanel').hidden=true;
  byId('restart').hidden=true;byId('garageBtn').hidden=true;byId('badgesBtn').hidden=true;byId('connectPhone').hidden=true;byId('raceBtn').hidden=true;byId('rematchBtn').hidden=true;
  byId('garagePanel').hidden=false;byId('overlay').hidden=false;byId('pause').disabled=true;
@@ -3521,7 +4108,7 @@ applyGarageLoadout(true);
 function setupRide(){
  byId('action').hidden=false;
  byId('shareScore').hidden=true;
- byId('pauseSettings').hidden=true;byId('tutorialTip').hidden=true;
+ byId('pauseSettings').hidden=true;byId('pauseRadio').hidden=!FEATURES.radio;byId('tutorialTip').hidden=true;
  byId('restart').hidden=true;byId('helpText').hidden=true;byId('garagePanel').hidden=true;byId('achievementsPanel').hidden=true;byId('phonePanel').hidden=true;byId('racePanel').hidden=true;byId('rematchBtn').hidden=true;
  mode='setup';syncRaceNameEditor();byId('raceStandings').hidden=true;clearInput();updateEngine();byId('setup').hidden=false;byId('colours').hidden=!FEATURES.personalisation;
  byId('garageBtn').hidden=!FEATURES.garage;byId('badgesBtn').hidden=!FEATURES.achievements;
@@ -3546,8 +4133,7 @@ function startRide(){
  if(FEATURES.tutorial&&(tutorialRequested||!settingsLoad(SETTINGS.tutorialKey,false))){tutorialIndex=0;tutorialRequested=false;renderTutorial();}
 }
 byId('setup').onsubmit=e=>{e.preventDefault();startRide();};
-window.addEventListener('pointerdown',unlockEngine,{once:true});
-window.addEventListener('keydown',unlockEngine,{once:true});
+for(const type of ['pointerdown','click','keydown'])window.addEventListener(type,acceptAudioGesture,true);
 let scoreCardFile=null;
 function makeScoreCard(){
  const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
@@ -3607,7 +4193,7 @@ function showLocalResults(){
 }
 function dialog(next,winnerText=''){
  byId('replayOffer').hidden=true;
- byId('pauseSettings').hidden=next!=='pause'||!FEATURES.settings;byId('tutorialTip').hidden=true;
+ byId('pauseSettings').hidden=next!=='pause'||!FEATURES.settings;byId('pauseRadio').hidden=next!=='pause'||!FEATURES.radio;byId('tutorialTip').hidden=true;
  byId('restart').hidden=next!=='pause';byId('helpText').hidden=true;byId('garagePanel').hidden=true;byId('achievementsPanel').hidden=true;byId('phonePanel').hidden=true;byId('racePanel').hidden=true;
  byId('garageBtn').hidden=next!=='pause'||!FEATURES.garage;
  byId('badgesBtn').hidden=next!=='pause'||!FEATURES.achievements;
@@ -3644,6 +4230,9 @@ function releaseDigitalControl(source,id){
  if(source==='key')keys.delete(id);else touchKeys.delete(id);
 }
 window.addEventListener('keydown',e=>{
+ if(!e.repeat&&e.code==='Escape'&&!byId('radioPanel').hidden){
+  e.preventDefault();closeRadioPanel();return;
+ }
  if(!e.repeat&&e.code==='F2'){e.preventDefault();toggleDebugBox();return;}
  if(!e.repeat&&e.code==='F3'){
   e.preventDefault();const stats=byId('perfStats');stats.hidden=!stats.hidden;updatePerfStats();return;
@@ -3665,6 +4254,8 @@ window.addEventListener('keydown',e=>{
  if(code==='Escape'&&mode==='replay'){endReplay();return;}
  if(code==='KeyR'&&mode==='replay'&&!e.repeat){saveReplayClip();return;}
  if(code==='KeyY'&&!e.repeat){startReplay();return;}
+ if(!e.repeat&&code==='KeyK'&&FEATURES.radio&&['ride','pause','setup'].includes(mode)&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){e.preventDefault();cycleRadio(e.shiftKey?-1:1);return;}
+ if(!e.repeat&&code==='KeyM'&&(FEATURES.sound||FEATURES.radio)&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){toggleMute();return;}
  if(mode==='setup')return;
  if(mode==='photo'){if(!e.repeat&&(code==='Escape'||code==='KeyP'))exitPhoto();return;}
  if(!e.repeat&&(code==='F1'||(code==='Slash'&&e.shiftKey))){e.preventDefault();showHelp();return;}
@@ -3677,8 +4268,6 @@ window.addEventListener('keydown',e=>{
  if(!e.repeat&&code==='KeyE'&&mode==='ride'&&!stunt.air&&!stunt.crash){toggleWalk();return;}
  if(mode==='ride'&&!e.repeat&&code==='KeyC')cStoppie=pressed('KeyS','ArrowDown');
  if(mode==='ride'&&['KeyS','ArrowDown'].includes(code)&&keys.has('KeyC'))cStoppie=true;
- if(!e.repeat&&code==='KeyM'&&FEATURES.sound){toggleMute();return;}
- if(!e.repeat&&code==='KeyK'&&mode==='ride'){cycleRadio();return;}
  if(!e.repeat&&code==='KeyT'&&mode==='ride'){cycleDay();return;}
  if(code==='Escape'&&!e.repeat){if(mode==='ride')dialog('pause');else if(mode==='pause')resume();return;}
  if(mode==='ride'&&bindings.includes(code)){e.preventDefault();pressDigitalControl('key',code,code,e.repeat);}
@@ -3690,7 +4279,14 @@ for(const button of document.querySelectorAll('[data-key]')){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,e=>releaseDigitalControl('touch',e.pointerId));
 }
 function focusLost(){clearInput();if(mode==='ride'&&started)dialog('pause');}
-window.addEventListener('blur',focusLost);
+window.addEventListener('blur',()=>{
+  if(!stationState.youtubeReady){focusLost();return;}
+  // Clicking native video controls can move focus into the iframe.
+  setTimeout(()=>{
+   if(document.activeElement===stationState.youtube?.getIframe?.())clearInput();
+   else if(!document.hasFocus())focusLost();
+  },0);
+});
 document.addEventListener('visibilitychange',()=>{
  previous=performance.now();accumulator=0;
  resetPerfWindow();emergencyTime=0;
@@ -4265,6 +4861,8 @@ function wireCopyBtn(btnId,getUrl,label){
 wireCopyBtn('copyPhoneUrl1',()=>controllerUrlFor(1),'Copy P1');
 wireCopyBtn('copyPhoneUrl2',()=>controllerUrlFor(2),'Copy P2');
 function handlePhoneAction(act,slotNum=1){
+ if(act==='radioNext'){if(FEATURES.radio)cycleRadio(1);return;}
+ if(act==='radioOff'){if(FEATURES.radio)setRadioPower(false);return;}
  if(slotNum===1){
   if(act==='helmet'){setHelmetCam(!helmetView());}
   else if(act==='camera'){if(mode==='ride')cycleView();}
@@ -4274,7 +4872,7 @@ function handlePhoneAction(act,slotNum=1){
   else if(act==='pause'){if(mode==='ride')dialog('pause');else if(mode==='pause')resume();}
   else if(act==='restart'){if(['ride','pause','done','setup'].includes(mode))startRide();}
  }else{
-  if(act==='horn'){soundHorn();}
+  if(act==='horn'){soundHorn(2);}
   else if(act==='pause'){if(mode==='ride')dialog('pause');else if(mode==='pause')resume();}
   else if(act==='restart'){if(['ride','pause','done','setup'].includes(mode))startRide();}
  }
@@ -4722,16 +5320,14 @@ function endReplay(){
 }
 byId('replayOffer').onclick=startReplay;byId('exitReplay').onclick=endReplay;byId('saveReplay').onclick=saveReplayClip;
 function resize(){
- try{paintSky(innerWidth,innerHeight);resizeWorld(innerWidth,innerHeight);if(mode==='replay')renderReplay(0);else renderWorld();}
+ try{
+  const canvas=byId('view')||byId('fallback'),width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight;
+  paintSky(width,height);resizeWorld(width,height);if(mode==='replay')renderReplay(0);else renderWorld();}
  catch(error){logDebugError('resize',error);}
 }
 function storeSettings(){
  settingsSave(SETTINGS.key,settings);
- if(engine){
-  const now=engine.context.currentTime;
-  engine.master.gain.setTargetAtTime(muted?0:SOUND.master*settings.master,now,.03);
-  engine.effects.gain.setTargetAtTime(settings.effects,now,.03);
- }
+ updateAudioMix();
 }
 function keyboardAction(code){
  for(const key in settings.keys)if(settings.keys[key]===code)return key;
@@ -4762,7 +5358,9 @@ function captureBinding(code){
  rebindKey='';storeSettings();renderKeySettings();updateControlHints();
 }
 const settingFields=[
- ['master','Master volume','range',0,1],['music','Music volume','range',0,1],['effects','Effects volume','range',0,1],
+ ['master','Master volume','range',0,1],['engine','Engine volume','range',0,1],
+ ['effects','Effects volume','range',0,1],['radioVolume','Radio volume','range',0,1],
+ ['engineMode','Engine sound',[['synth','Synth'],['samples','Samples']]],
  ['tilt','Tilt sensitivity','range',SETTINGS.tiltMin,SETTINGS.tiltMax],['invert','Invert tilt','checkbox'],
  ['tvMode','TV mode','checkbox'],['quality','Quality',[['','Auto'],'Low','Medium','High']],['shake','Camera shake','checkbox'],['mapHeading','Heading-up minimap','checkbox'],
  ['language','Language',[['en','English'],['hi','हिन्दी']]],
@@ -4773,6 +5371,7 @@ function renderSettings(){
  for(const [key,label,type,min,max] of settingFields){
   if(key==='language'&&!FEATURES.language)continue;
   if(key==='tvMode'&&!FEATURES.tvMode)continue;
+  if(key==='engineMode'&&(!FEATURES.sound||!FEATURES.engineSamples))continue;
   if((key==='neon'||key==='led')&&!FEATURES.bikeMods)continue;
   const row=document.createElement('label'),input=document.createElement(Array.isArray(type)?'select':'input');
   input.id='setting-'+key;
@@ -4788,6 +5387,7 @@ function renderSettings(){
    if(key==='language'){refreshLanguage();sendTiltSettings();renderSettings();byId('setting-language').focus();}
    if(key==='tvMode')setTvMode(input.checked);
    if(key==='quality'){byId('qualitySelect').value=input.value;applyQualityPreset(input.value);resize();}
+   if(key==='engineMode')prepareSamples();
    if(key==='mapHeading')updateMinimap(playerX(),playerZ(),playerYaw(),isTwoPlayer());
    if(key==='tilt'||key==='invert')sendTiltSettings();
    if(key==='neon'||key==='led'){updateBikeMods();renderWorld();}
@@ -4798,6 +5398,7 @@ function renderSettings(){
 }
 function openSettings(){
  if(!FEATURES.settings||!['ride','pause','setup'].includes(mode))return;
+ toggleRadioPanel(false);
  settingsReturn=mode;settingsFocus=document.activeElement;mode='settings';clearInput();updateEngine();
  byId('tutorialTip').hidden=true;byId('overlay').inert=byId('hud').inert=true;byId('settingsScreen').hidden=false;renderSettings();
  const title=byId('settingsTitle');title.parentElement.scrollTop=0;title.focus({preventScroll:true});
@@ -4879,7 +5480,7 @@ function refreshLanguage(){
  for(const [element,attribute,source] of translatedAttributes)element.setAttribute(attribute,tr(source));
  document.title=tr('Palwal Street Ride');
  for(const id of ['qualitySelect','bikeType'])for(const option of byId(id).options)option.textContent=tr(option.value||'Auto');
- byId('mute').textContent=tr(muted?'Muted':'Sound on');updateAmbientLabels();updatePhoneHud();
+ syncBikeSound();updateAmbientLabels();updatePhoneHud();
  updateControlHints();renderTutorial();updateViewLabel();driftDisplay=-1;
  if(Number.isFinite(posX))updateHud();
 }
@@ -4914,7 +5515,12 @@ syncRaceNames();
 try{reset();}catch(error){logDebugError('reset',error);}
 resize();
 try{setupRide();}catch(error){logDebugError('setupRide',error);}
-window.addEventListener('resize',resize);
+window.addEventListener('resize',()=>{
+ if(stationState.youtubeReady&&(innerWidth<AUDIO_MIX.radio.minimumPlayer+16||innerHeight<AUDIO_MIX.radio.minimumPlayer+16)){
+  stopRadioTrack();stationState.status='Video player needs more screen space';syncRadioUI();
+ }
+ resize();
+});
 if(FEATURES.phoneController&&PHONE_CONTROLLER.enabled){try{updatePhoneHud();ensurePhonePeer();}catch(error){logDebugError('phoneInit',error);}}
 {
  const joinParam=(new URLSearchParams(location.search).get('join')||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
@@ -4941,7 +5547,11 @@ let perfTime=0,startupTime=0,startupFrames=0,emergencyTime=0;
 let nextRender=0,nextHud=0,nextMap=0,lastReplayFrame=0;
 function updatePerfStats(){
  const el=byId('perfStats');
- if(!el.hidden)el.textContent=Math.round(tv.fps)+' FPS · '+tv.calls+' draw calls · '+tv.triangles+' triangles';
+ if(!el.hidden){
+  const stats=Math.round(tv.fps)+' FPS · '+tv.calls+' draw calls · '+tv.triangles+' triangles';
+  const audio=engine?engine.riders.map((r,i)=>i===0||isTwoPlayer()?Math.round(r.rpm)+' RPM G'+(r.gear+1):'').filter(Boolean).join(' / '):'idle';
+  el.textContent=stats+'\nAudio: '+audio+' · '+(engine?.voiceCount??0)+' voices';
+ }
 }
 function paintFrame(now,draw){
  if(tv.enabled&&now+1<nextRender)return;
@@ -5015,6 +5625,7 @@ function frame(now){
    }catch(renderErr){logDebugError('render',renderErr);}
   }else{
     accumulator=0;
+    updateEngine();
     if(mode==='replay'&&replayPosition<takeCount-1)paintFrame(now,true);
     else{
      lastReplayFrame=0;
