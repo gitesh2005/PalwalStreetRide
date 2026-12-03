@@ -9,9 +9,13 @@ Add CC0 or properly licensed WAV files with these exact names:
   skid.wav         loopable tyre skid
   horn.wav         a short horn recording
 
-Set Settings > Engine sound to Samples, or set AUDIO_MIX.defaults.engineMode
-to 'samples' in index.html. The engine uses the three RPM loops together, or
-falls back to synthesis if any loop is unavailable. Skid and horn each fall
-back independently. Keep loop boundaries clean and use similar levels across
-the three engine files. The WAV files in this directory are Git-ignored.
-List the source, author, and licence in README.md before distributing samples.
+  skid_start.wav   slide onset
+  skid_loop.wav    dry road slide loop
+  skid_wet.wav     wet surface slide loop
+  skid_gravel.wav  loose surface slide loop
+  handbrake.wav    lever pull
+  skid_chirp.wav   optional grip recovery chirp
+
+Select Samples under Settings > Engine sound for the three engine loops.
+Tyre samples play in either engine mode. Use seamless loops and list each
+recording's author, source and license in CREDITS.md.
