@@ -4,6 +4,22 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Palwal Street Ride</title>
 <script>
+if(new URLSearchParams(location.search).get('fuelPhone')==='1'){
+ // Reuse the standard controller and its action buttons on fuel-enabled QR links.
+ document.write('<template>');
+ fetch('controller.html').then(response=>{
+  if(!response.ok)throw Error('Controller unavailable');
+  return response.text();
+ }).then(html=>{
+  const buttons='<button type="button" class="btn-mini" data-action="refuel">Refuel</button> '+
+   '<button type="button" class="btn-mini" data-action="fuelGuide">Fuel arrow</button> '+
+   '<button type="button" class="btn-mini" data-action="fuelDelivery">Fuel delivery</button> ';
+  const anchor='<details id="phoneSettings">';
+  document.open();document.write(html.replace(anchor,buttons+anchor));document.close();
+ }).catch(()=>{location.replace('controller.html'+location.search);});
+}
+</script>
+<script>
 // EDIT THE COLONY HERE. All positions are [x,z] in metres. North is negative z.
 // The first block uses the photos. The longer southern stretch is an imagined continuation.
 // The road extends behind spawn for the reverse view and beyond finish for bike clearance.
@@ -113,7 +129,7 @@ const PERF_TV={
  qualityScale:{Low:.4,Medium:.6,High:.8}
 };
 const FEATURES={freeRoam:true,softBoundary:true,chunkScenery:true,minimapZoom:true,autoRight:true,
- vehicles:true,seatDebug:true,parkTerrainFixes:true,uniqueJumps:true,saveSystem:true,osmMap:true,onlineFreeRoam:true,economy:true,activities:true,livingWorld:true,
+ vehicles:true,seatDebug:true,parkTerrainFixes:true,uniqueJumps:true,saveSystem:true,osmMap:true,onlineFreeRoam:true,economy:true,fuelService:true,activities:true,livingWorld:true,
  animatedRider:true,riderPoseSafety:true,riderModel:true,tyreSamples:true,tvMode:true,slopes:false,shortcut:true,waypoints:true,resetToRoad:true,sound:true,engineSamples:true,localRadio:true,youtubeRadio:true,ambient:true,timeOfDay:true,personalisation:true,signs:true,
  npcs:true,bikeSelection:true,bestTime:true,ghost:true,collectibles:true,cameraModes:true,
  photoMode:true,slowMotion:true,particles:true,skidMarks:true,speedFov:true,touchControls:true,shadows:true,autoQuality:true,
@@ -515,7 +531,8 @@ const TRAFFIC={
   cow:{count:2,speed:0,laneX:.38,width:.76,length:1.7,dodgeOffset:1.85,dodgeSeconds:4.5}
  }
 };
-const WALK={speed:5/3.6,turnSpeed:2.8,boardDistance:2.6,camBack:3.1,camHeight:2.1,camAhead:2.4,swingSpeed:8.5,swingAmp:.55};
+const WALK={speed:5/3.6,turnSpeed:2.8,boardDistance:2.6,exitDistance:1.2,exitStep:.4,exitLimit:6,clearance:.35,
+ camBack:3.5,camHeight:1.8,camMin:1.8,camBlend:.4,swingSpeed:8.5,swingAmp:.55};
 const WEATHER={
  modes:['Clear','Rain','Fog'],transition:1.3,
  rain:{speed:18,areaX:14,areaZ:28,topY:13,gripScale:.48,brakeScale:.52,slideFactor:.42,soundGain:.08,soundHz:1050,
@@ -545,12 +562,16 @@ const ONLINE_ROAM={
  allowedTypes:['hello','welcome','state','emote','chat','leave','roomFull']
 };
 const ECONOMY={
- lowFuelPct:15,refuelCost:4,
+ lowFuelPct:15,fuelPerCoin:10,freeRefill:20,refuelRate:25,stopKmh:1,limpKmh:8,limpAccel:2.1,sputterGain:.16,
+ delivery:{cost:5,seconds:20,fuel:25},markerRange:80,markerHeight:7.2,bayRadius:3.2,
+ pumps:[
+  {id:'pump1',name:'Start Gate Petrol',x:21,z:9,bayX:16,bayZ:9,free:true},
+  {id:'pump2',name:'Palwal Park Petrol',x:-72,z:118,bayX:-72,bayZ:123},
+  {id:'pump3',name:'Workshop Petrol',x:442,z:425,bayX:437,bayZ:425}
+ ],
  drainPerSecBase:.22,drainPerSpeed:.035,nitroDrainMul:1.45,
- shopTriggerRadius:6.8,pumpAutoRefillRadius:4.8,
+ shopTriggerRadius:6.8,
  stations:[
-  {id:'pump1',kind:'pump',name:'Palwal Petrol Pump',x:-10.5,z:210,color:'#f4a236'},
-  {id:'pump2',kind:'pump',name:'East Colony Fuel',x:92,z:192,color:'#f4a236'},
   {id:'repair1',kind:'repair',name:'Verma Paint & Repair',x:10.5,z:88,color:'#5cc4ff'},
   {id:'clothes1',kind:'clothes',name:'Bazaar Helmet & Jackets',x:-10.5,z:312,color:'#7ae582'}
  ],
@@ -794,13 +815,15 @@ if(FEATURES.uniqueJumps)for(const j of JUMPS)if(j.ramp)COLONY.ramps.push({...j.r
 .top-left{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:0 0 auto}
 .brand{transform:skew(-9deg);font-weight:1000;line-height:.88;letter-spacing:-2px;text-shadow:2px 3px #273125;font-family:Impact,"Arial Black",sans-serif}.brand small{font:800 11px/1 monospace;letter-spacing:3px;display:flex;align-items:center;gap:8px;margin-bottom:7px;color:#ffe58f}.brand small:before{content:"";width:23px;height:4px;background:repeating-linear-gradient(115deg,#ffda70 0 4px,transparent 4px 6px)}.brand b{display:block;font-size:clamp(27px,3vw,44px)}
 .route{flex:1 1 200px;max-width:320px;min-width:170px;background:#202b28ec;padding:11px 16px 12px;border-radius:5px;box-shadow:0 2px 0 #ffffff35 inset;margin:0 auto}.row{display:flex;align-items:center;justify-content:space-between}.tiny{font:700 11px/1.3 Consolas,monospace;letter-spacing:1.6px}.gold{color:#ffd479}.track{height:4px;background:#56605a;margin-top:9px;position:relative}.track b{display:block;height:100%;width:0;background:#ffd479}
-.top-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:0 1 auto;margin-left:auto}
-.top-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
-.tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;pointer-events:auto}.tools button,.secondary{background:#26302bec;border:1px solid #fff5;border-radius:4px;padding:7px 8px;min-height:34px;color:#fff2cf}
+.top-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:0 1 auto;margin-left:auto;min-width:0;max-width:100%}
+.top-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;max-width:100%;min-width:0}
+.tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;pointer-events:auto;min-width:0;max-width:100%}.tools button,.secondary{background:#26302bec;border:1px solid #fff5;border-radius:4px;padding:7px 8px;min-height:34px;color:#fff2cf}
 .menu{pointer-events:auto;background:#202b28ed;border:1px solid #ffffff32;border-radius:5px;width:auto;min-width:108px;height:36px;padding:0 12px;font:700 12px system-ui}
 .mapbox{position:absolute;bottom:31px;left:31px;filter:drop-shadow(0 4px 7px #17241c44)}.mapframe{background:#27332e;border:2px solid #e7e0c5;border-radius:7px;overflow:hidden;position:relative;width:174px;height:122px}.mapframe canvas{width:100%;height:100%}.north{position:absolute;right:7px;top:6px;color:#fff1c6;background:#29332d;padding:2px 5px;font:700 11px monospace}.location{margin-top:7px;font:800 12px Consolas,monospace;letter-spacing:1.8px;text-shadow:0 2px 3px #121d15}.pin{color:#ffda75}.speed{position:absolute;bottom:30px;right:32px;text-align:right;text-shadow:1px 3px 4px #16211980}.speed strong{font:italic 1000 clamp(56px,6vw,87px)/.9 "Arial Black","Segoe UI",sans-serif;letter-spacing:-6px}.speed small{display:block;margin:5px 0 0;font:800 12px monospace;letter-spacing:2px}.ticks{height:7px;width:105px;margin:8px 0 0 auto;transform:skew(-24deg);background:repeating-linear-gradient(90deg,#ffdc80 0 7px,transparent 7px 10px);opacity:.9}.controls{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#26302be8;padding:10px 15px;border-radius:5px;white-space:nowrap;font-size:12px;font-weight:600}.controls span{display:flex;gap:5px;align-items:center}kbd{font:700 11px Consolas,monospace;background:#e7e2ce;color:#28312c;border-radius:3px;padding:3px 5px;box-shadow:0 2px #929782}.touch{display:none;position:absolute;left:15px;right:15px;bottom:max(16px,env(safe-area-inset-bottom));justify-content:space-between}.touch div{display:flex;gap:8px}.touch button{pointer-events:auto;border:1px solid #e7e3ce88;background:#25312ce8;border-radius:8px;min-width:48px;height:47px;font-weight:800;user-select:none}.touch button:active{background:#73653e}#overlay{position:fixed;inset:0;background:#16221d85;display:grid;place-items:center;backdrop-filter:blur(4px);z-index:10}#overlay[hidden]{display:none}.card{background:#24312b;padding:32px 40px;text-align:center;border-top:4px solid #ffd479;border-radius:7px;box-shadow:0 12px 45px #18261e77}.card h1{font-size:32px;margin:12px 0}.card button{background:#ffd479;border:0;border-radius:4px;color:#273029;font-weight:800;padding:11px 24px}.card p{font-family:monospace}
-.stunts{text-align:right;font:700 12px Consolas,monospace;text-shadow:0 1px 4px #171a16;background:#243029dd;padding:7px 10px;border-radius:4px}.stunts b{display:block;color:#ffd479}.stunts b:not(:empty){margin-top:4px}
-.nitro{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:7px;font:700 10px monospace;letter-spacing:1px}.nitro progress{width:64px;height:7px;accent-color:#75cfde}
+.stunts{text-align:right;font:700 12px Consolas,monospace;text-shadow:0 1px 4px #171a16;background:#243029dd;padding:7px 10px;border-radius:4px;max-width:100%;overflow-wrap:anywhere}.stunts b{display:block;color:#ffd479}.stunts b:not(:empty){margin-top:4px}
+.speed{max-width:calc(100% - 64px)}
+.nitro{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin-top:7px;font:700 10px monospace;letter-spacing:1px}.nitro progress{width:64px;height:7px;accent-color:#75cfde}
+@media(min-width:741px) and (max-width:1250px){.top-controls .tools button{font-size:12px;padding-inline:7px}}
 [hidden]{display:none!important}.setup{display:grid;gap:12px;text-align:left;margin:16px 0}.setup label{display:flex;align-items:center;justify-content:space-between;gap:14px}.setup input,.setup select{font:inherit;color:#25372e;background:#f3e9cf;border:0;border-radius:3px;padding:4px;max-width:145px}.setup input[type=color]{width:48px;height:28px}.card{max-height:92dvh;overflow:auto}.setup fieldset{margin:0;padding:0;border:0;display:grid;gap:8px}
 html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.card{width:min(410px,94vw);padding:22px 26px;touch-action:pan-y}.card p{line-height:1.4}.card h1{font-size:27px}.card #restart{background:#415248;color:#fff1cb}.setup select{min-width:120px}.setup label{font-size:14px}.stunts span#bestTime:not(:empty),.stunts span#parkBest:not(:empty){display:block;margin-top:4px}.controls{max-width:90vw}.touch button{min-width:45px;min-height:46px;background:#24302cc9}.touch{bottom:max(10px,env(safe-area-inset-bottom))}#exitPhoto{position:fixed;right:14px;top:14px;background:#24302c9c;border:0;border-radius:4px;padding:8px;font-size:12px;color:white;z-index:8}#helpText{text-align:left;font-size:13px}
 .phone-status{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:#202b28dd;border:1px solid #ffffff29;border-radius:4px;padding:5px 9px;font:700 11px Consolas,monospace;letter-spacing:.6px;color:#fff2cf}
@@ -892,7 +915,7 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 #replayOffer,#replayControls{top:auto;bottom:78px;max-width:94vw}
 #replayControls button{border:0;border-radius:4px;padding:5px 8px;background:#ffd479;color:#202b28}
 #replayControls button:disabled{opacity:.55;cursor:default}
-.is-replaying #hud > :is(.topbar,.mapbox,.controls,.speed,.touch,.race-hud){display:none}
+.is-replaying #hud > :is(.topbar,.mapbox,.controls,.speed,.touch,.race-hud,.fuel-service,.fuel-marker){display:none}
 @media(pointer:coarse),(max-width:740px){#replayOffer,#replayControls{bottom:140px}}
 #tutorialTip{position:fixed;z-index:6;top:28%;left:50%;transform:translateX(-50%);background:#202b28ee;color:#fff2cf;border:1px solid #ffd479;padding:12px;border-radius:6px;text-align:center;max-width:90vw}
 #perfStats,#performanceNote{position:fixed;left:5vw;z-index:26;background:#202b28ed;color:#fff2cf;padding:6px 9px;border-radius:4px;font:700 13px Consolas,monospace;pointer-events:none}
@@ -902,6 +925,7 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 .tv-mode .waypoint{font-size:16px}
 #perfStats{top:max(115px,22vh);white-space:pre-line}
 #radioBtn{max-width:min(230px,48vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-controls #radioBtn{white-space:normal;overflow-wrap:anywhere}
 .radio-panel{position:fixed;z-index:31;top:5vh;right:calc(5vw + var(--radio-rail,0px));width:min(280px,90vw);max-height:80vh;overflow:auto;
  background:#222f28;border:1px solid #ffd47985;border-radius:6px;padding:12px;color:#fff2cd;font:700 13px Consolas,monospace}
 .radio-panel p{margin:6px 0 10px;overflow-wrap:anywhere}
@@ -946,7 +970,7 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 .online-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px;background:#1b2621;border:1px solid #ffffff1a;border-radius:5px;font:600 12px/1.3 Consolas,monospace;color:#f5ebd0}
 .online-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;border:1px solid #fff5}
 .tv-mode .online-comm{display:none}
-.fuel-row{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:4px;font:700 10px Consolas,monospace;letter-spacing:1.2px;color:#ffd479}
+.fuel-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin-top:4px;font:700 10px Consolas,monospace;letter-spacing:1.2px;color:#ffd479}
 .fuel-row progress{width:76px;height:6px;accent-color:#68d89b}
 .fuel-row.low,.fuel-row.low progress{color:#ff7b66;accent-color:#ff7b66}
 .context-prompt{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:6;pointer-events:auto}
@@ -954,6 +978,14 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 .activity-hud{position:absolute;right:22px;top:92px;background:#19231fe8;border:1px solid #ffd47988;border-radius:7px;padding:7px 11px;color:#fff2cf;font:700 12px/1.45 Consolas,monospace;display:flex;align-items:center;gap:10px;pointer-events:auto;z-index:5}
 .activity-hud button{background:#415248;color:#fff1cb;border:0;border-radius:4px;padding:3px 8px;font:700 11px system-ui;cursor:pointer}
 .tv-mode .context-prompt{bottom:18vh}
+.fuel-service{position:absolute;top:33%;left:24px;max-width:min(320px,36vw);text-align:left;z-index:5;background:#202b28ef;color:#fff2cf;padding:7px 10px;border-radius:6px;font:700 12px system-ui}
+.fuel-service b{display:inline-block;color:#ffd479;font-size:21px;line-height:1;margin-right:5px}
+.fuel-service progress{display:block;width:100%;height:9px;margin-top:5px;accent-color:#ffd479}
+.fuel-service button{pointer-events:auto;background:#ffd479;color:#202b28;border:0;border-radius:4px;padding:4px 8px;margin-top:5px}
+.fuel-service button:disabled{opacity:.6;cursor:default}
+#hud.is-split .fuel-service{top:auto;bottom:31%;transform:translateX(-50%);text-align:center}
+#hud.is-split #fuelService1{left:25%}#fuelService2{left:75%}
+.fuel-marker{position:absolute;transform:translate(-50%,-50%);pointer-events:none;color:#ffdc51;text-shadow:0 1px 4px #181b18;font:700 13px system-ui;white-space:nowrap}
 .tv-mode .activity-hud{right:5vw;top:16vh}
 </style></head><body>
 <div id="loadingScreen" class="settings-layer" hidden><div class="card"><h1>Loading textures…</h1><progress id="loadingProgress" max="1" value="0"></progress></div></div>
@@ -986,6 +1018,8 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 <div id="contextPrompt" class="context-prompt" hidden><button type="button" id="contextPromptBtn"></button></div>
 <div class="waypoint" id="waypoint1" hidden><b aria-hidden="true">▲</b><span></span></div>
 <div class="waypoint" id="waypoint2" hidden><b aria-hidden="true">▲</b><span></span></div>
+<section class="fuel-service" id="fuelService1" hidden><b aria-hidden="true" hidden>▲</b><span></span><progress max="1" value="0" hidden aria-label="Refuel progress"></progress><button type="button">Call fuel delivery</button></section>
+<section class="fuel-service" id="fuelService2" hidden><b aria-hidden="true" hidden>▲</b><span></span><progress max="1" value="0" hidden aria-label="Refuel progress"></progress><button type="button">Call fuel delivery</button></section>
 <div class="mapbox"><div class="mapframe"><canvas id="map" width="348" height="244"></canvas><span class="north" id="mapNorth">N</span></div><div id="mapLegend" hidden><span id="mapName1"></span><span id="mapName2"></span></div><div class="location"><span class="pin">◆</span> PALWAL COLONY</div></div>
 <div id="onlineCommBar" class="online-comm" hidden></div>
 <div class="controls"><span><kbd>W</kbd> Gas</span><span><kbd>S</kbd> Brake</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>Space</kbd> Jump</span><span><kbd>H</kbd> Horn</span><span><kbd>E</kbd> Walk</span><span><kbd>V</kbd> Weather</span><span><kbd>F</kbd> Festival</span><span><kbd>R</kbd> Clip</span></div>
@@ -1013,7 +1047,7 @@ html,body{overscroll-behavior:none;touch-action:none}.world{touch-action:none}.c
 <div id="performanceNote" role="status" hidden>Performance mode</div>
 <div id="debugBox" class="debug-box" hidden><div class="debug-head"><span>DEBUG LOG (F2 to hide)</span><button type="button" id="debugClear">Clear</button></div><pre id="debugLog">No errors logged.</pre></div>
 <button id="exitPhoto" hidden>Exit photo</button>
-<div id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="title"><div class="card"><div class="tiny gold">PALWAL STREET RIDE</div><h1 id="title"></h1><form id="setup" class="setup" hidden><fieldset id="colours"><label>Rider name <input id="riderName" maxlength="24"></label><label>Bike colour <input type="color" id="paint"></label><label>Helmet <input type="color" id="helmet"></label><label>Shirt <input type="color" id="shirt"></label></fieldset><label id="bikeChoice">Bike <select id="bikeType"></select></label><label id="qualityChoice">Quality <select id="qualitySelect"></select></label></form><div id="raceNames" class="race-names" hidden><label>Player 1 name <input id="raceName1" maxlength="12" autocomplete="off"></label><label>Player 2 name <input id="raceName2" maxlength="12" autocomplete="off"></label></div><p id="time"></p><p id="progressStats" class="tiny gold" hidden></p><ol id="raceStandings" aria-label="Race leaderboard" hidden><li></li><li></li></ol><div id="helpText" hidden><p>W / &uarr; gas, S / &darr; brake or reverse, A/D or &larr;/&rarr; steer</p><p>Shift + gas wheelie, Ctrl or C + brake stoppie</p><p>Space jump, B handbrake, hold N for nitro, H horn</p><p>E get off / back on bike (walk with WASD)</p><p>In the air: W/S flip, Q/E roll, A/D spin</p><p>Tap C cameras, P photo, T daylight, V weather, F festival, K radio, R save 20s clip</p><p>Gamepad: L-Stick steer, RT gas, LT brake, A jump, B horn, X nitro, Y camera, R-Stick flips/spins, LB/RB rolls, Start pause</p><p>Photo mode: drag to orbit, scroll to zoom, Esc pause/exit</p></div><div id="garagePanel" class="shop-panel" hidden><div class="shop-head"><span>GARAGE &amp; SHOP</span><span>Coins <strong id="garageCoins">0</strong></span></div><div id="shopTabs" class="shop-tabs"></div><div id="shopGrid" class="shop-grid"></div></div><div id="stationShopPanel" class="shop-panel" hidden><div class="shop-head"><span id="stationShopTitle">SHOP</span><span>Coins <strong id="stationShopCoins">0</strong></span></div><div id="stationShopGrid" class="shop-grid"></div></div><div id="achievementsPanel" class="shop-panel" hidden><div class="shop-head"><span>ACHIEVEMENTS</span><span id="badgeCount">0 / 10</span></div><div id="badgeGrid" class="shop-grid"></div></div><div id="phonePanel" class="phone-panel" hidden><p id="phoneLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="phoneIpRow" class="phone-ip-row" hidden><input id="phoneIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address"></div><div class="tiny gold">ROOM CODE</div><div id="phoneCode" class="phone-code">----</div><div class="qr-pair"><div class="qr-col"><div class="tiny gold">PLAYER 1</div><div id="phoneQr1" class="phone-qr">Loading QR...</div><div id="phoneUrl1" class="phone-url"></div><button type="button" id="copyPhoneUrl1" class="btn-secondary">Copy P1</button></div><div class="qr-col"><div class="tiny gold">PLAYER 2</div><div id="phoneQr2" class="phone-qr">Loading QR...</div><div id="phoneUrl2" class="phone-url"></div><button type="button" id="copyPhoneUrl2" class="btn-secondary">Copy P2</button></div></div><p id="phonePanelStatus" class="phone-note">Waiting for connection...</p></div><div id="racePanel" class="phone-panel" hidden><p id="raceLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="raceIpRow" class="phone-ip-row" hidden><input id="raceIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address for race"></div><div id="raceQr" class="phone-qr">Loading QR...</div><div id="raceUrl" class="phone-url"></div><div class="tiny gold">HOST ROOM CODE</div><div id="raceCode" class="phone-code">----</div><button type="button" id="copyRaceUrl" class="btn-secondary">Copy Race Link</button><div class="race-join"><input id="raceJoinInput" maxlength="4" placeholder="JOIN CODE" aria-label="Friend room code"><button type="button" id="raceJoinBtn" class="btn-secondary">Join</button></div><p id="racePanelStatus" class="phone-note">Share link or enter a friend's code.</p></div><div id="onlinePanel" class="phone-panel" hidden><p id="onlineLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="onlineIpRow" class="phone-ip-row" hidden><input id="onlineIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address for free roam"></div><div id="onlineQr" class="phone-qr">Loading QR...</div><div id="onlineUrl" class="phone-url"></div><div class="tiny gold">FREE ROAM ROOM CODE</div><div id="onlineCode" class="phone-code">----</div><div class="btn-row" style="margin-top:0"><button type="button" id="copyOnlineUrl" class="btn-secondary">Copy Room Link</button><button type="button" id="leaveOnlineBtn" class="btn-secondary" hidden>Leave Room</button></div><div class="race-join"><input id="onlineJoinInput" maxlength="4" placeholder="JOIN CODE" aria-label="Friend room code"><button type="button" id="onlineJoinBtn" class="btn-secondary">Join</button></div><ul id="onlinePlayers" class="online-list" aria-label="Connected riders"></ul><p id="onlinePanelStatus" class="phone-note">Share link or enter a friend's 4-letter code (up to 4 riders).</p></div><div class="btn-row"><button id="action">Resume</button><button type="button" id="newGameBtn" class="btn-secondary" hidden>New game</button><button type="button" id="startRaceBtn" class="btn-secondary" hidden>Race</button><button type="button" id="rematchBtn" hidden>Rematch</button><button type="button" id="garageBtn" class="btn-secondary" hidden>Garage</button><button type="button" id="badgesBtn" class="btn-secondary" hidden>Badges</button><button type="button" id="connectPhone" class="btn-secondary" hidden>Connect Phone</button><button type="button" id="raceBtn" class="btn-secondary" hidden>Race a Friend</button><button type="button" id="onlineRoamBtn" class="btn-secondary" hidden>Online Free Roam</button><button id="pauseSettings" class="btn-secondary" hidden>Settings</button><button type="button" class="btn-secondary" id="pauseRadio" aria-expanded="false" aria-controls="radioPanel" hidden>Radio</button><button id="shareScore" class="btn-secondary" hidden>Share</button><button id="restart" hidden>Restart ride</button></div></div></div>
+<div id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="title"><div class="card"><div class="tiny gold">PALWAL STREET RIDE</div><h1 id="title"></h1><form id="setup" class="setup" hidden><fieldset id="colours"><label>Rider name <input id="riderName" maxlength="24"></label><label>Bike colour <input type="color" id="paint"></label><label>Helmet <input type="color" id="helmet"></label><label>Shirt <input type="color" id="shirt"></label></fieldset><label id="bikeChoice">Bike <select id="bikeType"></select></label><label id="qualityChoice">Quality <select id="qualitySelect"></select></label></form><div id="raceNames" class="race-names" hidden><label>Player 1 name <input id="raceName1" maxlength="12" autocomplete="off"></label><label>Player 2 name <input id="raceName2" maxlength="12" autocomplete="off"></label></div><p id="time"></p><p id="progressStats" class="tiny gold" hidden></p><ol id="raceStandings" aria-label="Race leaderboard" hidden><li></li><li></li></ol><div id="helpText" hidden><p>W / &uarr; gas, S / &darr; brake or reverse, A/D or &larr;/&rarr; steer</p><p>Shift + gas wheelie, Ctrl or C + brake stoppie</p><p>Space jump, B handbrake, hold N for nitro, H horn</p><p>E get off / back on bike or hold E at a petrol pump (walk with WASD)</p><p>In the air: W/S flip, Q/E roll, A/D spin</p><p>Tap C cameras, P fuel arrow, Shift+P photo, T daylight, V weather, F festival, K radio, R save 20s clip</p><p>Gamepad: L-Stick steer, RT gas, LT brake, A jump, B horn, X nitro, Y camera, R-Stick flips/spins, LB/RB rolls, Start pause</p><p>Photo mode: drag to orbit, scroll to zoom, Esc pause/exit</p></div><div id="garagePanel" class="shop-panel" hidden><div class="shop-head"><span>GARAGE &amp; SHOP</span><span>Coins <strong id="garageCoins">0</strong></span></div><div id="shopTabs" class="shop-tabs"></div><div id="shopGrid" class="shop-grid"></div></div><div id="stationShopPanel" class="shop-panel" hidden><div class="shop-head"><span id="stationShopTitle">SHOP</span><span>Coins <strong id="stationShopCoins">0</strong></span></div><div id="stationShopGrid" class="shop-grid"></div></div><div id="achievementsPanel" class="shop-panel" hidden><div class="shop-head"><span>ACHIEVEMENTS</span><span id="badgeCount">0 / 10</span></div><div id="badgeGrid" class="shop-grid"></div></div><div id="phonePanel" class="phone-panel" hidden><p id="phoneLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="phoneIpRow" class="phone-ip-row" hidden><input id="phoneIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address"></div><div class="tiny gold">ROOM CODE</div><div id="phoneCode" class="phone-code">----</div><div class="qr-pair"><div class="qr-col"><div class="tiny gold">PLAYER 1</div><div id="phoneQr1" class="phone-qr">Loading QR...</div><div id="phoneUrl1" class="phone-url"></div><button type="button" id="copyPhoneUrl1" class="btn-secondary">Copy P1</button></div><div class="qr-col"><div class="tiny gold">PLAYER 2</div><div id="phoneQr2" class="phone-qr">Loading QR...</div><div id="phoneUrl2" class="phone-url"></div><button type="button" id="copyPhoneUrl2" class="btn-secondary">Copy P2</button></div></div><p id="phonePanelStatus" class="phone-note">Waiting for connection...</p></div><div id="racePanel" class="phone-panel" hidden><p id="raceLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="raceIpRow" class="phone-ip-row" hidden><input id="raceIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address for race"></div><div id="raceQr" class="phone-qr">Loading QR...</div><div id="raceUrl" class="phone-url"></div><div class="tiny gold">HOST ROOM CODE</div><div id="raceCode" class="phone-code">----</div><button type="button" id="copyRaceUrl" class="btn-secondary">Copy Race Link</button><div class="race-join"><input id="raceJoinInput" maxlength="4" placeholder="JOIN CODE" aria-label="Friend room code"><button type="button" id="raceJoinBtn" class="btn-secondary">Join</button></div><p id="racePanelStatus" class="phone-note">Share link or enter a friend's code.</p></div><div id="onlinePanel" class="phone-panel" hidden><p id="onlineLocalWarn" class="phone-warn" hidden>You opened the game on localhost. Open it using your laptop IP, or use the Netlify link.</p><div id="onlineIpRow" class="phone-ip-row" hidden><input id="onlineIpInput" type="text" inputmode="decimal" placeholder="Enter your laptop IP (example 192.168.1.5)" aria-label="Laptop IP address for free roam"></div><div id="onlineQr" class="phone-qr">Loading QR...</div><div id="onlineUrl" class="phone-url"></div><div class="tiny gold">FREE ROAM ROOM CODE</div><div id="onlineCode" class="phone-code">----</div><div class="btn-row" style="margin-top:0"><button type="button" id="copyOnlineUrl" class="btn-secondary">Copy Room Link</button><button type="button" id="leaveOnlineBtn" class="btn-secondary" hidden>Leave Room</button></div><div class="race-join"><input id="onlineJoinInput" maxlength="4" placeholder="JOIN CODE" aria-label="Friend room code"><button type="button" id="onlineJoinBtn" class="btn-secondary">Join</button></div><ul id="onlinePlayers" class="online-list" aria-label="Connected riders"></ul><p id="onlinePanelStatus" class="phone-note">Share link or enter a friend's 4-letter code (up to 4 riders).</p></div><div class="btn-row"><button id="action">Resume</button><button type="button" id="newGameBtn" class="btn-secondary" hidden>New game</button><button type="button" id="startRaceBtn" class="btn-secondary" hidden>Race</button><button type="button" id="rematchBtn" hidden>Rematch</button><button type="button" id="garageBtn" class="btn-secondary" hidden>Garage</button><button type="button" id="badgesBtn" class="btn-secondary" hidden>Badges</button><button type="button" id="connectPhone" class="btn-secondary" hidden>Connect Phone</button><button type="button" id="raceBtn" class="btn-secondary" hidden>Race a Friend</button><button type="button" id="onlineRoamBtn" class="btn-secondary" hidden>Online Free Roam</button><button id="pauseSettings" class="btn-secondary" hidden>Settings</button><button type="button" class="btn-secondary" id="pauseRadio" aria-expanded="false" aria-controls="radioPanel" hidden>Radio</button><button id="shareScore" class="btn-secondary" hidden>Share</button><button id="restart" hidden>Restart ride</button></div></div></div>
 <script>
 /**
  * @license
@@ -1996,6 +2030,7 @@ if(FEATURES.traffic){
 }
 const walkerPlayer=actor('walkerPlayer',bike.filter(p=>p.isRider).map(p=>({...p})));
 walkerPlayer.visible=false;
+const walkerHelmet=walkerPlayer.parts.find(p=>p.paintSlot==='helmet');
 const qualityPreset=QUALITY.presets[QUALITY.preset]||QUALITY.presets.High;
 const quality={preset:QUALITY.preset,...qualityPreset,particles:FEATURES.particles&&qualityPreset.particles,shadows:FEATURES.shadows&&qualityPreset.shadows};
 function makePool(kind,count,color,shape,w,h,d,opacity=1){
@@ -2143,18 +2178,14 @@ if(FEATURES.vehicles){
  VEHICLES.spawns.forEach(([typeId,x,z,h,col],i)=>makeWorldVehicle('spawn_'+i,typeId,x,z,h,col,0));
 }
 const stationRings=[],activityStartRings=[],powerCutLanterns=[];
+const fuelPumps=[],fuelPumpSolids=[];
 let activityTargetRing=null;
 {
  group=world;
  if(FEATURES.economy){
   for(const st of ECONOMY.stations){
    const gy=roadHeight(st.x,st.z);
-   if(st.kind==='pump'){
-    box('#e46238',st.x,gy+3.45,st.z,4.8,.35,5.2);
-    box('#fff2cf',st.x,gy+3.28,st.z,4.9,.12,5.3);
-    for(const dx of [-1.8,1.8])for(const dz of [-1.8,1.8])cyl('#c9ced1',st.x+dx,gy+1.65,st.z+dz,.18,3.3,.18);
-    for(const dz of [-.9,.9]){box('#e04b36',st.x,gy+.72,st.z+dz,.55,1.4,.62);box('#243330',st.x,gy+1.05,st.z+dz,.58,.42,.44);}
-   }else{
+    {
     const col=st.kind==='repair'?'#3b729c':'#437a57';
     box('#e9dec6',st.x,gy+1.4,st.z,3.6,2.8,3.8);
     box(col,st.x,gy+2.95,st.z,4.1,.34,4.2);
@@ -2680,7 +2711,7 @@ function syncRaceNameEditor(){
 function syncSplitHud(){
  const split=isTwoPlayer(),inRace=gameMode==='race';
  byId('hud').classList.toggle('is-split',split);
- for(const id of ['viewMode','photoButton','touchWalk'])byId(id).disabled=split;
+ for(const id of ['viewMode','photoButton'])byId(id).disabled=split;
  if(split)byId('replayOffer').hidden=true;
  for(const id of ['splitDivider','p1Hud','p2Hud','mapLegend'])byId(id).hidden=!split;
  byId('routeBox').hidden=!inRace;
@@ -2713,7 +2744,7 @@ function setPlayerVehicle(s,targetV,slot=1,leaveOldParked=true){
  if(prevV&&prevV!==targetV){
   if(leaveOldParked){
    prevV.occupied=0;prevV.x=s.x;prevV.z=s.z;prevV.y=parkedVehicleGround(s.x,s.z);
-   prevV.heading=s.heading;prevV.yaw=-s.heading;prevV.fuel=s.fuel??100;prevV.hp=s.hp??100;
+   prevV.heading=s.heading;prevV.yaw=-s.heading;prevV.hp=s.hp??100;
    prevV.visible=true;
   }else{
    prevV.occupied=0;prevV.visible=true;
@@ -2779,6 +2810,8 @@ function validateSaveData(raw){
  return {
   v:SAVE_CONFIG.version,pos:[px,pz,ph],vehicle:veh,
   fuel:Number.isFinite(Number(raw.fuel))?clamp(Number(raw.fuel),0,100):100,
+  vehicleId:typeof raw.vehicleId==='string'?raw.vehicleId:null,
+  fuelLevels:validateVehicleFuel(raw.fuelLevels),fuelFree:raw.fuelFree,
   vehicleColor:typeof raw.vehicleColor==='string'&&/^#[0-9a-f]{6}$/i.test(raw.vehicleColor)?raw.vehicleColor:null,
   coins:coinsNum,unlocked,selected:(raw.selected&&typeof raw.selected==='object'&&!Array.isArray(raw.selected))?raw.selected:null,
   collectibles,jumps,vehiclesTried:vehiclesTried.length?vehiclesTried:['motorcycle'],landmarks,
@@ -2807,6 +2840,8 @@ function saveProgress(){
    pos:[Number(posX.toFixed(2)),Number(posZ.toFixed(2)),Number(heading.toFixed(4))],
    vehicle:p1.vehicleType||'motorcycle',
    fuel:Math.round(p1.activeVehicle?.fuel??100),
+   vehicleId:p1.activeVehicle?.vehicleId||null,fuelLevels:snapshotVehicleFuel(),
+   fuelFree:[fuelStates[1].freeUsed,fuelStates[2].freeUsed],
    vehicleColor:p1.activeVehicle?.baseColor||PERSONAL.bike,
    coins:garageData?.coins||0,
    unlocked:garageData?.unlocked||[],
@@ -2868,19 +2903,45 @@ function setWalkVisuals(){
  byId('touchRight').hidden=walking;
  byId('touchWalk').textContent=tr(walking?'Bike':'Walk');
 }
+function snapshotVehicleFuel(){
+ const levels={};
+ for(const v of worldVehicles)levels[v.vehicleId]={fuel:v.fuel,deliveryAt:v.deliveryAt||0};
+ return levels;
+}
+function validateVehicleFuel(raw){
+ const levels={};
+ if(raw&&typeof raw==='object')for(const v of worldVehicles){
+  const data=raw[v.vehicleId];
+  if(!data||!Number.isFinite(data.fuel))continue;
+  levels[v.vehicleId]={fuel:clamp(data.fuel,0,100),deliveryAt:Number.isFinite(data.deliveryAt)?clamp(data.deliveryAt,0,Date.now()+ECONOMY.delivery.seconds*1000):0};
+ }
+ return levels;
+}
+function restoreVehicleFuel(levels,free){
+ for(const v of worldVehicles){
+  const data=levels?.[v.vehicleId];
+  v.fuel=v.vehicleType==='bicycle'?100:data?.fuel??100;
+  v.deliveryAt=v.vehicleType==='bicycle'?0:data?.deliveryAt||0;
+ }
+ for(let slot=1;slot<=2;slot++){
+  const state=fuelStates[slot];
+  state.freeUsed=free?.[slot-1]===true;
+  state.held=state.phone=false;state.work=0;state.target=state.pump=null;state.panel.hidden=true;
+ }
+}
 function reset(targetGameMode='freeRoam',loadedSave=null){
  gameMode=targetGameMode==='race'&&FEATURES.race?'race':'freeRoam';
- p1.pose=null;p2.pose=null;p1.mountAnim=null;jumpReplayAutoTimer=0;
+ p1.pose=null;p2.pose=null;p1.mountAnim=null;walkCameraBlend.active=false;jumpReplayAutoTimer=0;
  slowLeft=0;slowUsed=false;wheelieHoldSec=0;edgeFactor=0;turnBackTimer=0;for(const pool of trailPools)for(const a of pool)a.visible=false;
  driftActive=false;driftPending=driftBank=driftSlip=0;p1Boosting=p2Boosting=false;resetReplay();nitroCharge=1;
  walking=false;walkX=spawn[0];walkZ=spawn[1];walkYaw=0;walkPhase=0;
  if(FEATURES.vehicles){
   VEHICLES.spawns.forEach(([typeId,x,z,h,col],i)=>{
    const v=worldVehicles[i+2];if(!v)return;
-   v.x=x;v.z=z;v.y=parkedVehicleGround(x,z);v.heading=h;v.yaw=-h;v.baseColor=col;v.occupied=0;v.visible=true;v.fuel=100;v.lowFuelWarned=false;v.hp=100;
+   v.x=x;v.z=z;v.y=parkedVehicleGround(x,z);v.heading=h;v.yaw=-h;v.baseColor=col;v.occupied=0;v.visible=true;v.fuel=100;v.hp=100;
   });
-  if(worldVehicles[0]){worldVehicles[0].occupied=1;worldVehicles[0].visible=false;worldVehicles[0].fuel=100;worldVehicles[0].lowFuelWarned=false;worldVehicles[0].baseColor=byId('paint')?.value||PERSONAL.bike;setPlayerVehicle(p1,worldVehicles[0],1,false);}
-  if(worldVehicles[1]){worldVehicles[1].occupied=2;worldVehicles[1].visible=false;worldVehicles[1].fuel=100;worldVehicles[1].lowFuelWarned=false;worldVehicles[1].baseColor=PHONE_CONTROLLER.p2Color;setPlayerVehicle(p2,worldVehicles[1],2,false);}
+  if(worldVehicles[0]){worldVehicles[0].occupied=1;worldVehicles[0].visible=false;worldVehicles[0].fuel=100;worldVehicles[0].baseColor=byId('paint')?.value||PERSONAL.bike;setPlayerVehicle(p1,worldVehicles[0],1,false);}
+  if(worldVehicles[1]){worldVehicles[1].occupied=2;worldVehicles[1].visible=false;worldVehicles[1].fuel=100;worldVehicles[1].baseColor=PHONE_CONTROLLER.p2Color;setPlayerVehicle(p2,worldVehicles[1],2,false);}
  }
  if(typeof cancelActivity==='function')cancelActivity(false);
  for(const lan of powerCutLanterns)lan.visible=false;
@@ -2890,7 +2951,8 @@ function reset(targetGameMode='freeRoam',loadedSave=null){
  if(loadedSave&&!inRace){
   posX=loadedSave.pos[0];posZ=loadedSave.pos[1];heading=loadedSave.pos[2];walkYaw=heading;
   if(FEATURES.vehicles&&loadedSave.vehicle!=='motorcycle'){
-   const match=worldVehicles.find(v=>!v.occupied&&v.vehicleType===loadedSave.vehicle);
+   const match=worldVehicles.find(v=>!v.occupied&&v.vehicleId===loadedSave.vehicleId&&v.vehicleType===loadedSave.vehicle)||
+    worldVehicles.find(v=>!v.occupied&&v.vehicleType===loadedSave.vehicle);
    if(match){
     if(worldVehicles[0]){
      worldVehicles[0].x=spawn[0]-2.2;worldVehicles[0].z=spawn[1];
@@ -2913,11 +2975,13 @@ function reset(targetGameMode='freeRoam',loadedSave=null){
    saveGarage();
   }
   if(loadedSave.parkBest>parkBestCombo)parkBestCombo=loadedSave.parkBest;
-  if(p1.activeVehicle&&Number.isFinite(loadedSave.fuel))p1.activeVehicle.fuel=loadedSave.fuel;
  }else{
   posX=spawn[0]+(twoP||inRace?PHONE_CONTROLLER.laneOffsets[0]:0);posZ=spawn[1];
   heading=Math.atan2(dest[0]-spawn[0],spawn[1]-dest[1]);walkYaw=heading;
  }
+ restoreVehicleFuel(loadedSave?.fuelLevels,loadedSave?.fuelFree);
+ if(p1.activeVehicle&&p1.vehicleType!=='bicycle'&&Number.isFinite(loadedSave?.fuel)&&
+  !loadedSave.fuelLevels?.[p1.activeVehicle.vehicleId])p1.activeVehicle.fuel=loadedSave.fuel;
  velocity=steer=lean=spin=elapsed=0;started=false;mode='ride';
  p1FinishTime=null;localWinner=null;bumpCooldown=0;countdown=inRace?RACE.countdownSeconds:0;
  p2.x=spawn[0]+PHONE_CONTROLLER.laneOffsets[1];p2.z=spawn[1];p2.heading=heading;
@@ -2943,16 +3007,67 @@ function reset(targetGameMode='freeRoam',loadedSave=null){
  if(twoP)poseRider(p2,p2Actor.parts,idlePlayerInput,0,2);
  setWalkVisuals();resetExtras(Boolean(loadedSave&&!inRace));follow(1);updateHud();
 }
-function keepCameraClear(c,x,y,z){
- const dx=c.x-x,dy=c.y-y,dz=c.z-z,distance=Math.hypot(dx,dy,dz);
+function cameraClearFraction(x,y,z,dx,dy,dz,walkView=false){
+ const distance=Math.hypot(dx,dy,dz);
  const count=Math.max(1,Math.ceil(distance/.25));
  for(let i=1;i<=count;i++){
   const t=i/count,px=x+dx*t,py=y+dy*t,pz=z+dz*t;
-  if(!obstacleAt(px,pz,py,.32,.3,.35))continue;
-  const clear=Math.max(.05,(i-1.45)/count);
-  c.x=x+dx*clear;c.y=y+dy*clear;c.z=z+dz*clear;break;
+  if(walkView?walkCameraBlocked(px,py,pz):obstacleAt(px,pz,py,.32,.3,.35))return Math.max(.05,(i-1.45)/count);
  }
+ return 1;
+}
+function keepCameraClear(c,x,y,z){
+ const dx=c.x-x,dy=c.y-y,dz=c.z-z,clear=cameraClearFraction(x,y,z,dx,dy,dz);
+ if(clear<1){c.x=x+dx*clear;c.y=y+dy*clear;c.z=z+dz*clear;}
  c.y=Math.max(roadHeight(c.x,c.z)+.45,c.y);
+}
+const walkCameraBlend={active:false,time:0,x:0,y:0,z:0,tx:0,ty:0,tz:0};
+const walkCameraGoal={x:0,y:0,z:0,tx:0,ty:0,tz:0};
+const walkCameraTurns=[0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2,3*Math.PI/4,-3*Math.PI/4,Math.PI];
+function beginWalkCameraBlend(){
+ const c=cameraState,b=walkCameraBlend;
+ b.active=true;b.time=0;b.x=c.x;b.y=c.y;b.z=c.z;b.tx=c.tx;b.ty=c.ty;b.tz=c.tz;
+ follow(0,0);
+}
+function walkBlendWeight(dt){
+ const b=walkCameraBlend;
+ b.time+=dt;
+ const t=clamp(b.time/WALK.camBlend,0,1);
+ if(t===1)b.active=false;
+ return t*t*(3-2*t);
+}
+function clearWalkCamera(c,x,y,z){
+ const dx=c.x-x,dz=c.z-z,dy=Math.max(c.y,roadHeight(c.x,c.z)+.45)-y;
+ const ratio=cameraClearFraction(x,y,z,dx,dy,dz,true);
+ if(ratio*Math.hypot(dx,dy,dz)<WALK.camMin)return false;
+ const px=x+dx*ratio,py=y+dy*ratio,pz=z+dz*ratio;
+ if(walkCameraBlocked(px,py,pz))return false;
+ c.x=px;c.y=py;c.z=pz;return true;
+}
+function followWalker(c,t,dt){
+ const yaw=walkYaw,sin=Math.sin(yaw),cos=Math.cos(yaw),ground=walkerPlayer.y;
+ const x=walkX+walkerHelmet.x*cos-walkerHelmet.z*sin,y=ground+walkerHelmet.y;
+ const z=walkZ+walkerHelmet.x*sin+walkerHelmet.z*cos;
+ const goal=walkCameraGoal,b=walkCameraBlend;
+ let found=false,best=0,bestX=x,bestY=ground+WALK.camHeight,bestZ=z;
+ for(const turn of walkCameraTurns){
+  const angle=yaw+turn;
+  goal.x=walkX-Math.sin(angle)*WALK.camBack;goal.y=ground+WALK.camHeight;goal.z=walkZ+Math.cos(angle)*WALK.camBack;
+  if(!clearWalkCamera(goal,x,y,z))continue;
+  const distance=Math.hypot(goal.x-x,goal.y-y,goal.z-z);
+  if(distance>best){best=distance;bestX=goal.x;bestY=goal.y;bestZ=goal.z;}
+  if(distance>=WALK.camBack-.2){found=true;break;}
+ }
+ if(!found&&best===0){
+  // A raised viewpoint clears narrow gaps between parked vehicles and walls.
+  goal.x=x;goal.y=y+WALK.camBack;goal.z=z+.005;
+  if(clearWalkCamera(goal,x,y,z)){bestX=goal.x;bestY=goal.y;bestZ=goal.z;}
+  else{bestX=c.x;bestY=c.y;bestZ=c.z;}
+ }
+ const blend=b.active,weight=blend?walkBlendWeight(dt):t,from=blend?b:c;
+ c.x=mix(from.x,bestX,weight);c.y=mix(from.y,bestY,weight);c.z=mix(from.z,bestZ,weight);
+ if(!clearWalkCamera(c,x,y,z)){c.x=bestX;c.y=bestY;c.z=bestZ;}
+ c.tx=x;c.ty=y;c.tz=z;
 }
 const cameraBackDistances=[CAMERA.chaseBack,CAMERA.closeBack,CAMERA.sideBack];
 function followBikeCam(c,bx,bz,bh,vel,st,frac,t,view=cameraMode){
@@ -2981,17 +3096,19 @@ function followHelmet(c,s){
  c.tx=c.x+dx*HELMET_CAM.look*Math.cos(pitch);c.tz=c.z+dz*HELMET_CAM.look*Math.cos(pitch);
  c.ty=c.y+HELMET_CAM.look*Math.sin(pitch);c.roll=-s.steer*HELMET_CAM.lean+st.roll*.3;
 }
-function follow(t,p2T=t){
+function follow(t,p2T=t,dt=0){
  const c=cameraState,twoP=isTwoPlayer();
  c.roll=p2.cam.roll=0;
  if(twoP)followBikeCam(p2.cam,p2.x,p2.z,p2.heading,p2.velocity,p2.stunt,p2SpeedFraction(),p2T,0);
- if(walking){
-  const dx=Math.sin(walkYaw),dz=-Math.cos(walkYaw);
-  c.x=mix(c.x,walkX-dx*WALK.camBack,t);c.z=mix(c.z,walkZ-dz*WALK.camBack,t);
-  const ground=parkWalkHeight(walkX,walkZ);
-  c.y=mix(c.y,ground+WALK.camHeight,t);
-  c.tx=mix(c.tx,walkX+dx*WALK.camAhead,t);c.tz=mix(c.tz,walkZ+dz*WALK.camAhead,t);c.ty=mix(c.ty,ground+1.28,t);
-  keepCameraClear(c,walkX,ground+1.35,walkZ);
+ if(walking){followWalker(c,t,dt);return;}
+ if(walkCameraBlend.active){
+  const b=walkCameraBlend,goal=walkCameraGoal;
+  if(helmetView())followHelmet(goal,p1);
+  else{goal.roll=0;followBikeCam(goal,posX,posZ,heading,velocity,stunt,speedFraction(),1,twoP?0:cameraMode);}
+  const u=walkBlendWeight(dt);
+  c.x=mix(b.x,goal.x,u);c.y=mix(b.y,goal.y,u);c.z=mix(b.z,goal.z,u);
+  c.tx=mix(b.tx,goal.tx,u);c.ty=mix(b.ty,goal.ty,u);c.tz=mix(b.tz,goal.tz,u);c.roll=goal.roll||0;
+  if(walkCameraBlocked(c.x,c.y,c.z)){c.x=goal.x;c.y=goal.y;c.z=goal.z;}
   return;
  }
  if(helmetView()){followHelmet(c,p1);return;}
@@ -3151,10 +3268,11 @@ function buildWebGL(){
  }
  function buildSign(cell,p){
   const canvas=document.createElement('canvas'),scale=tv.enabled?.5:1;
-  canvas.width=1024*scale;canvas.height=96*scale;
+  canvas.width=1024*scale;canvas.height=(p.fuelBoard?192:96)*scale;
   const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
-  ctx.fillStyle='#f6e5bd';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 77px Georgia';
-  ctx.fillText(p.houseBoard?p.label:p.label.split('').join(' '),512,49,998);
+  ctx.fillStyle=p.fuelBoard?'#3e271d':'#f6e5bd';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font=p.fuelBoard?'bold 168px system-ui':'bold 77px Georgia';
+  ctx.fillText(p.houseBoard||p.fuelBoard?p.label:p.label.split('').join(' '),512,p.fuelBoard?96:49,998);
   const texture=new T.CanvasTexture(canvas);
   const material=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false});
   const mesh=new T.Mesh(plane,material);
@@ -3245,12 +3363,15 @@ function buildWebGL(){
  const partGeometry=p=>p.isRider&&p.shape==='leaf'?riderShell:geom[p.shape];
  const playerVehicle=new T.Group(),model=new T.Group(),mountedRider=new T.Group(),secondRider=new T.Group();
  model.position.y=-pivotY;model.add(mountedRider);playerVehicle.add(model);scene.add(playerVehicle);
+ let walkingPartIndex=0;
  for(const p of bike){
   const key=p.isRider?(p.paintSlot||p.color):null;
   let material=key&&riderMaterial.get(key);
   if(!material){material=new T.MeshLambertMaterial({color:p.color,flatShading:true});if(key)riderMaterial.set(key,material);}
   const m=new T.Mesh(partGeometry(p),material);m.visible=p.visible!==false;transform(m,p);m.castShadow=true;
-  (p.isRider?mountedRider:model).add(m);p.mesh=m;}
+  (p.isRider?mountedRider:model).add(m);p.mesh=m;
+  if(p.isRider)walkerPlayer.parts[walkingPartIndex++].actorMesh=m;
+ }
  const modelSlots=new Map();
  const rigPosition=new T.Vector3(),rigDirection=new T.Vector3(),rigEuler=new T.Euler();
  const rigRotation=new T.Quaternion(),rigFrameRotation=new T.Quaternion(),rigParentRotation=new T.Quaternion();
@@ -3260,7 +3381,7 @@ function buildWebGL(){
   modelLoad=requestAudioFile(RIDER.model).then(async bytes=>{
    if(!bytes||new DataView(bytes).getUint32(0,true)!==0x46546c67)return;
    await loadExternalScript(RIDER.loader);
-    for(const [slot,parent,offset,parts] of [[1,mountedRider,0,bike],[2,secondRider,-p2Actor.pivot,p2Actor.parts],[3,walkerPlayer.root,0,walkerPlayer.parts]]){
+    for(const [slot,parent,offset,parts] of [[1,mountedRider,0,bike],[2,secondRider,-p2Actor.pivot,p2Actor.parts]]){
     const gltf=await new Promise((resolve,reject)=>new T.GLTFLoader().parse(bytes,new URL('models/',location.href).href,resolve,reject));
     const root=gltf.scene,bones=[],paints=[];
     root.traverse(node=>{if(node.isBone)bones.push(node);if(node.isMesh){
@@ -3282,7 +3403,8 @@ function buildWebGL(){
      const child=bone.children.find(c=>c.isBone&&c.position.lengthSq()>1e-8);
      const bind=bone.quaternion.clone();
      const aim=joint==='arm'||joint==='forearm'||joint==='thigh'||joint==='shin';
-     mappings.push({bone,joint,part,bind,axis:aim&&child?child.position.clone().normalize().applyQuaternion(bind):null});
+     const footPart=slot===1?walkerPlayer.parts.find(v=>v.joint===joint&&(!v.side||v.side===side)):null;
+     mappings.push({bone,joint,part,footPart,bind,axis:aim&&child?child.position.clone().normalize().applyQuaternion(bind):null});
     }
     if(!mappings.some(m=>m.joint==='hips')||!mappings.some(m=>m.joint==='head'))return;
     const frame=new T.Group(),scaled=new T.Group();frame.add(scaled);scaled.add(root);
@@ -3295,18 +3417,21 @@ function buildWebGL(){
    }
   }).catch(()=>{});
  }
- function applyModel(slot,parts,visible,scale=1){
+ function applyModel(slot,parts,visible,scale=1,onFoot=false){
   const m=modelSlots.get(slot);if(!m)return false;
+  if(onFoot!==m.onFoot){m.mixer.stopAllAction();m.clip=null;m.onFoot=onFoot;}
   m.frame.visible=visible&&!tv.enabled;if(!m.frame.visible)return false;
   for(const {material,part} of m.paints)material.color.set(part.color);
   const now=performance.now(),dt=Math.min(.08,(now-m.lastTime)/1000);m.lastTime=now;
-  const clip=slot===3?(Math.abs(velocity)>.15?(Math.abs(velocity)>WALK.speed?m.clips.run:null)||m.clips.walk:m.clips.idle):null;
+  const clip=onFoot?(Math.abs(velocity)>.15?(Math.abs(velocity)>WALK.speed?m.clips.run:null)||m.clips.walk:m.clips.idle):null;
   if(clip!==m.clip){m.clip?.fadeOut(.12);clip?.reset().fadeIn(.12).play();m.clip=clip;}
-  if(clip){m.scaled.position.set(0,m.baseY,0);m.mixer.update(dt);return true;}
   m.scaled.scale.setScalar(m.baseScale*scale);
   m.scaled.position.set(0,m.baseY*scale,0);
+  if(clip){m.mixer.update(dt);return true;}
   m.frame.getWorldQuaternion(rigFrameRotation);
-  for(const {bone,joint,part,bind,axis} of m.mappings){
+  for(const mapping of m.mappings){
+   const {bone,joint,bind,axis}=mapping,part=onFoot?mapping.footPart:mapping.part;
+   if(!part)continue;
    bone.quaternion.copy(bind);
    if(joint==='hips'){
     m.frame.worldToLocal(bone.getWorldPosition(rigPosition));
@@ -3317,11 +3442,11 @@ function buildWebGL(){
    rigRotation.setFromEuler(rigEuler.set(part.rx,part.ry,part.rz));
    if(axis){
     bone.parent.getWorldQuaternion(rigParentRotation).invert().multiply(rigFrameRotation);
-    rigDirection.set(0,slot===3?-1:1,0).applyQuaternion(rigRotation).applyQuaternion(rigParentRotation);
+    rigDirection.set(0,onFoot?-1:1,0).applyQuaternion(rigRotation).applyQuaternion(rigParentRotation);
     bone.quaternion.premultiply(rigRotation.setFromUnitVectors(axis,rigDirection));
    }else bone.quaternion.multiply(rigRotation);
   }
-  if(slot!==3&&FEATURES.riderPoseSafety){
+  if(!onFoot&&FEATURES.riderPoseSafety){
    const state=slot===1?p1:p2,seat=riderSeat(state);
    for(const {bone} of m.mappings){
     m.frame.worldToLocal(bone.getWorldPosition(rigPosition));
@@ -3361,6 +3486,7 @@ function buildWebGL(){
  for(const a of actors){
   if(a.laneLife)continue;
   const root=new T.Group(),body=new T.Group();root.add(body);scene.add(root);a.root=root;actorModels.push(body);
+  if(a===walkerPlayer)continue;
   if(a===p2Actor)body.add(secondRider);
   const uniqueActor=a===walkerPlayer||a===opponentActor||a===p2Actor||a.uniqueColor;
   for(const p of a.parts){
@@ -3683,6 +3809,7 @@ function buildWebGL(){
    a.root.visible=a.visible&&Math.hypot(a.x-riderX,a.z-riderZ)<range+8;
   }
   renderer.setViewport(x,0,width,viewH);renderer.setScissor(x,0,width,viewH);
+  positionFuelMarkers(pose,fov,x*cssW/viewW,width*cssW/viewW,cssH,slot===2?2:1);
   const useParkShadows=inPark&&sun.castShadow;
   if(parkShadows!==useParkShadows){
    parkShadows=useParkShadows;
@@ -3744,20 +3871,24 @@ function buildWebGL(){
   if(head&&!tv.enabled){head.intensity=LIGHTING.headlightPower*light[6];head.position.set(posX,1.1+stunt.height,posZ);head.target.position.set(posX+Math.sin(heading)*LIGHTING.headlightAim,stunt.height,posZ-Math.cos(heading)*LIGHTING.headlightAim);}
   playerVehicle.position.set(posX,.065+poseHeight(),posZ);
   playerVehicle.rotation.set(stunt.pitch,-heading-stunt.yaw+driftSlip*DRIFT.lean,lean+stunt.roll,'YXZ');
+  const riderParent=walking?walkerPlayer.root:model;
+  if(mountedRider.parent!==riderParent){
+   riderParent.attach(mountedRider);
+   // The world transform survives the handoff before applying the new local pose.
+   mountedRider.position.set(0,0,0);mountedRider.quaternion.identity();mountedRider.scale.setScalar(1);
+  }
   if(!walking)updateMountedPose(p1,bike,1);
   requestRiderModel();
   model.visible=!tv.enabled&&!walking;
   const seat1=riderSeat(p1),seat2=riderSeat(p2),helmet=helmetView();
   // Use the measured procedural head in enclosed cabins for consistent roof clearance.
-  const ridingModel=applyModel(1,bike,!walking&&!helmet&&!seat1.enclosed,seat1.scale);
+  const ridingModel=applyModel(1,bike,walking||(!helmet&&!seat1.enclosed),walking?1:seat1.scale,walking);
   const secondModel=applyModel(2,p2Actor.parts,twoP&&!seat2.enclosed,seat2.scale);
-  const footModel=applyModel(3,walkerPlayer.parts,walking);
-  for(const p of bike)if(p.joint&&p.visible!==false)transform(p.mesh,p);
+  for(const p of bike)if(p.joint&&p.visible!==false&&(!walking||!p.isRider))transform(p.mesh,p);
   if(twoP)for(const p of p2Actor.parts)if(p.joint&&p.visible!==false){transform(p.actorMesh,p);p.actorMesh.position.y-=p2Actor.pivot;}
   for(const p of wheels)if(p.visible!==false)p.mesh.rotation.x=p.rx+spin;
-  for(const p of bike)if(p.isRider)p.mesh.visible=!walking&&!ridingModel&&(!p.isHead||!helmet);
+  for(const p of bike)if(p.isRider)p.mesh.visible=!ridingModel&&(walking||!p.isHead||!helmet);
   for(const p of p2Actor.parts)if(p.isRider)p.actorMesh.visible=!secondModel;
-  for(const p of walkerPlayer.parts)p.actorMesh.visible=!footModel;
   if(seatMarkers.length){
    const first=seatMarkers[0],second=seatMarkers[1];
    first.visible=seatDebugActive&&mode==='ride'&&!walking;
@@ -3853,6 +3984,7 @@ function buildCanvas(){
   }else drawView(cameraState,speedFov(),0,width,0);
  };
  function drawView(c,fov,x,w,slot){
+  positionFuelMarkers(c,fov,x*cssW/canvas.width,w*cssW/canvas.width,cssH,slot===2?2:1);
   if(slot){ctx.save();ctx.translate(x,0);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();}
   const focal=h/(2*Math.tan(radians(fov)/2));
   const dx=c.tx-c.x,dz=c.tz-c.z,dist=Math.hypot(dx,dz),sx=dx/dist,sz=dz/dist;
@@ -4709,7 +4841,9 @@ function riderAudio(r,s,slot,now,elapsedAudio,split,riding){
  const pan=split?clamp((slot===1?-stereo.splitPan:stereo.splitPan)-side/stereo.panDistance,-1,1):0;
  const level=(split?stereo.splitGain:1)/(1+Math.max(0,distance-stereo.referenceDistance)*stereo.falloff);
  if(r.motor.pan){audioTarget(r.motor.pan,pan,now);audioTarget(r.road.pan,pan,now);}
- audioTarget(r.motor.gain.gain,on?level*motorVolScale*(e.idleGain+e.loadGain*mix(rev*e.coastGain,1,load))*(now<r.shiftUntil?e.cutGain:1):0,now);
+ const starved=fuelServiceEnabled()&&vSpec.id!=='bicycle'&&s.activeVehicle?.fuel===0;
+ const sputter=starved&&Math.sin(now*37)+Math.sin(now*59)>.35?ECONOMY.sputterGain:1;
+ audioTarget(r.motor.gain.gain,on?level*motorVolScale*sputter*(e.idleGain+e.loadGain*mix(rev*e.coastGain,1,load))*(now<r.shiftUntil?e.cutGain:1):0,now);
  audioTarget(r.road.gain.gain,riding?level:0,now);
  audioTarget(r.pulse.playbackRate,firingRate*r.pulse.buffer.duration,now);
  audioTarget(r.gate.playbackRate,firingRate*r.gate.buffer.duration,now);
@@ -5021,19 +5155,71 @@ function leaveCurrentVehicleParked(){
  if(FEATURES.vehicles&&p1.activeVehicle){
   const v=p1.activeVehicle;
  v.occupied=0;v.x=posX;v.z=posZ;v.y=parkedVehicleGround(posX,posZ);v.heading=heading;v.yaw=-heading;
-  v.fuel=p1.fuel;v.hp=p1.hp;v.visible=true;
+  v.hp=p1.hp;v.visible=true;
  }
+}
+function walkerGround(x,z){
+ const y=parkWalkHeight(x,z);
+ return parkBuilt&&inPalwalPark(x,z)?y+parkGroundY(x,z)-roadHeight(x,z):y;
+}
+function updateWalkerRoot(){
+ walkerPlayer.x=walkX;walkerPlayer.y=walkerGround(walkX,walkZ);walkerPlayer.z=walkZ;walkerPlayer.yaw=-walkYaw;
+}
+function vehicleFootprint(x,z,vx,vz,yaw,spec,margin){
+ const dx=x-vx,dz=z-vz,cos=Math.cos(yaw),sin=Math.sin(yaw);
+ return Math.abs(dx*cos-dz*sin)<spec.halfW+margin&&Math.abs(dx*sin+dz*cos)<spec.halfD+margin;
+}
+function walkSpotClear(x,z){
+ return legalWalk(x,z)&&(!isTwoPlayer()||!vehicleFootprint(x,z,p2.x,p2.z,p2.heading,activeVehicleSpec(p2),WALK.clearance));
+}
+function walkCameraBlocked(x,y,z){
+ if(obstacleAt(x,z,y,.32,.3,.35))return true;
+ if(isTwoPlayer()&&Math.abs(y-roadHeight(p2.x,p2.z)-p2.stunt.height-.85)<=1.05&&
+  vehicleFootprint(x,z,p2.x,p2.z,p2.heading,activeVehicleSpec(p2),.3))return true;
+ return !walking&&y<roadHeight(posX,posZ)+1.8&&vehicleFootprint(x,z,posX,posZ,heading,activeVehicleSpec(p1),.3);
+}
+function walkPathClear(fromX,fromZ,x,z){
+ const count=Math.max(1,Math.ceil(Math.hypot(x-fromX,z-fromZ)/.25));
+ for(let i=1;i<=count;i++)if(!walkSpotClear(mix(fromX,x,i/count),mix(fromZ,z,i/count)))return false;
+ return true;
+}
+function dismountSpot(){
+ const spec=activeVehicleSpec(p1),sin=Math.sin(heading),cos=Math.cos(heading);
+ const dirs=[[-cos,-sin],[cos,sin],[-sin,cos],[sin,-cos]];
+ const clearStart=walkSpotClear(posX,posZ);
+ for(let distance=WALK.exitDistance;distance<=WALK.exitLimit+.001;distance+=WALK.exitStep){
+  for(const [dx,dz] of dirs){
+   const x=posX+dx*distance,z=posZ+dz*distance;
+   if(!walkSpotClear(x,z)||vehicleFootprint(x,z,posX,posZ,heading,spec,WALK.clearance))continue;
+   if(!clearStart||walkPathClear(posX,posZ,x,z))return {x,z};
+  }
+ }
+ return null;
+}
+function beginEnterVehicle(target){
+ const dx=walkX-target.x,dz=walkZ-target.z,distance=Math.hypot(dx,dz);
+ const cos=Math.cos(target.heading||0),sin=Math.sin(target.heading||0);
+ const side=Math.abs(dx*cos-dz*sin),along=Math.abs(dx*sin+dz*cos);
+ const reach=Math.min(1,(target.spec.halfW+WALK.clearance+.02)/Math.max(side,.0001),
+  (target.spec.halfD+WALK.clearance+.02)/Math.max(along,.0001));
+ const x=target.x+dx*reach,z=target.z+dz*reach;
+ if(distance&&(!walkSpotClear(x,z)||!walkPathClear(walkX,walkZ,x,z))){
+  showToast('Move to a clear side of the vehicle');return;
+ }
+ clearInput();velocity=0;walkPhase=0;
+ p1.mountAnim={target,fromX:walkX,fromZ:walkZ,x,z,elapsed:0};
 }
 function finishEnterVehicle(targetV){
  if(!targetV)return;
  posX=targetV.x;posZ=targetV.z;heading=targetV.heading||0;velocity=steer=lean=0;
- stunt=freshStuntAt(posX,posZ,heading);
+ const {total,best,driftBank:bank}=stunt;
+ stunt=freshStuntAt(posX,posZ,heading);stunt.total=total;stunt.best=best;stunt.driftBank=bank;
  walking=false;p1.mountAnim=null;
  setPlayerVehicle(p1,targetV,1,false);
- poseRider(p1,bike,idlePlayerInput,0,1);
+ poseRider(p1,bike,idlePlayerInput,0,1,true,true);
  setWalkVisuals();
  showToast(tr('Entered {0}',tr(activeVehicleSpec(p1).label)));
- follow(1);
+ beginWalkCameraBlend();
 }
 function handleVehicleToggle(slot=1){
  if(mode!=='ride')return;
@@ -5053,56 +5239,28 @@ function handleVehicleToggle(slot=1){
   showToast(raceNames[2]+': '+tr(activeVehicleSpec(p2).label),1.6);
   return;
  }
- if(p1.mountAnim||stunt.air||stunt.crash)return;
- if(!walking){
-  const near=FEATURES.vehicles?nearestParkedVehicle(posX,posZ,VEHICLES.switchDistance):null;
-  if(near){
-   velocity=steer=lean=0;stunt.pitch=0;
-   leaveCurrentVehicleParked();
-   const dx=near.x-posX,dz=near.z-posZ;
-   walking=true;walkX=posX;walkZ=posZ;walkYaw=Math.atan2(dx,-dz);walkPhase=0;
-   p1.mountAnim={target:near,fromX:posX,fromZ:posZ,elapsed:0,duration:VEHICLES.enterDuration};
-   walkerPlayer.x=walkX;walkerPlayer.y=roadHeight(walkX,walkZ);walkerPlayer.z=walkZ;walkerPlayer.yaw=-walkYaw;
-   setWalkVisuals();follow(1);
-   return;
-  }
- }
- if(walking){
-  const near=FEATURES.vehicles?nearestParkedVehicle(walkX,walkZ,Math.max(WALK.boardDistance,VEHICLES.switchDistance)):null;
-  if(near){finishEnterVehicle(near);return;}
-  if(Math.hypot(walkX-posX,walkZ-posZ)>WALK.boardDistance){
-   showToast('Move closer to your vehicle to board');return;
-  }
-  if(FEATURES.vehicles&&p1.activeVehicle){p1.activeVehicle.occupied=1;p1.activeVehicle.visible=false;}
-  walking=false;setWalkVisuals();showToast(tr('Back on {0}',tr(activeVehicleSpec(p1).label)));follow(1);return;
- }
  toggleWalk();
 }
 function toggleWalk(){
- if(isTwoPlayer()||!FEATURES.walkMode||mode!=='ride'||stunt.air||stunt.crash)return;
- if(!walking){
-  velocity=0;steer=0;lean=0;stunt.pitch=0;
-  leaveCurrentVehicleParked();
-  walking=true;
-  const dx=Math.cos(heading)*.9,dz=Math.sin(heading)*.9;
-  walkX=posX;walkZ=posZ;
-  if(legalWalk(posX-dx,posZ-dz)){walkX-=dx;walkZ-=dz;}
-  else if(legalWalk(posX+dx,posZ+dz)){walkX+=dx;walkZ+=dz;}
-  walkYaw=heading;walkPhase=0;
-  walkerPlayer.x=walkX;walkerPlayer.y=parkWalkHeight(walkX,walkZ);walkerPlayer.z=walkZ;walkerPlayer.yaw=-walkYaw;
-  setWalkVisuals();showToast(tr('Walking — press {0} near vehicle to ride',currentKey('KeyE')));
- }else{
-  if(FEATURES.vehicles){
-   const near=nearestParkedVehicle(walkX,walkZ,Math.max(WALK.boardDistance,VEHICLES.switchDistance));
-   if(near){finishEnterVehicle(near);return;}
-  }
-  if(Math.hypot(walkX-posX,walkZ-posZ)>WALK.boardDistance){
-   showToast('Move closer to your bike to board');return;
-  }
-  if(FEATURES.vehicles&&p1.activeVehicle){p1.activeVehicle.occupied=1;p1.activeVehicle.visible=false;}
-  walking=false;setWalkVisuals();showToast('Back on bike');
+ if(!FEATURES.walkMode||mode!=='ride'||p1.mountAnim||stunt.air||stunt.crash)return;
+ if(walking){
+  const own=p1.activeVehicle,near=nearestParkedVehicle(walkX,walkZ)||
+   (own?.visible&&!own.occupied&&Math.hypot(walkX-own.x,walkZ-own.z)<=WALK.exitLimit?own:null);
+  if(near)beginEnterVehicle(near);
+  else if(!FEATURES.vehicles&&Math.hypot(walkX-posX,walkZ-posZ)<=WALK.boardDistance){
+   walking=false;poseRider(p1,bike,idlePlayerInput,0,1,true,true);setWalkVisuals();beginWalkCameraBlend();
+  }else showToast('Move closer to your vehicle to board');
+  return;
  }
- follow(1);
+ const spot=dismountSpot();
+ if(!spot){showToast('No clear space to get off');return;}
+ clearInput();velocity=steer=lean=driftSlip=0;stunt.pitch=stunt.roll=stunt.yaw=0;p1Boosting=false;
+ leaveCurrentVehicleParked();
+ p1.pose=null;p1.riderPoseDt=0;
+ walking=true;walkX=spot.x;walkZ=spot.z;walkYaw=heading;walkPhase=0;
+ poseWalker(0,0);updateWalkerRoot();setWalkVisuals();
+ beginWalkCameraBlend();
+ showToast(tr('Walking — press {0} near vehicle to ride',currentKey('KeyE')));
 }
 byId('viewMode').hidden=!FEATURES.cameraModes;byId('photoButton').hidden=!FEATURES.photoMode;
 byId('radioBtn').hidden=!FEATURES.radio;
@@ -5546,10 +5704,15 @@ window.addEventListener('keydown',e=>{
  if(!e.repeat&&(code==='F1'||(code==='Slash'&&e.shiftKey))){e.preventDefault();showHelp();return;}
  if(mode==='help'){if(code==='Escape')closeHelp();return;}
  if(!e.repeat&&code==='KeyH'&&mode==='ride'){soundHorn();return;}
- if(!e.repeat&&code==='KeyP'){enterPhoto();return;}
+ if(!e.repeat&&code==='KeyP'){
+  if(fuelServiceEnabled()&&mode==='ride'&&!e.shiftKey)fuelStates[1].guide=!fuelStates[1].guide;
+  else enterPhoto();
+  return;
+ }
  if(!e.repeat&&code==='KeyV'&&mode==='ride'){cycleWeather();return;}
  if(!e.repeat&&code==='KeyF'&&mode==='ride'){cycleFestival();return;}
  if(!e.repeat&&code==='KeyR'&&mode==='ride'){saveClip();return;}
+ if(fuelKeyDown(e,code))return;
  if(!e.repeat&&code==='KeyE'&&mode==='ride'&&!stunt.air&&!stunt.crash){handleVehicleToggle(1);return;}
  if(!e.repeat&&code==='KeyG'&&mode==='ride'){handleContextAction();return;}
  if(!e.repeat&&FEATURES.onlineFreeRoam&&mode==='ride'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||'')){
@@ -5563,7 +5726,7 @@ window.addEventListener('keydown',e=>{
  if(code==='Escape'&&!e.repeat){if(mode==='ride')dialog('pause');else if(mode==='pause')resume();return;}
  if(mode==='ride'&&bindings.includes(code)){e.preventDefault();pressDigitalControl('key',code,code,e.repeat);}
 });
-window.addEventListener('keyup',e=>{const code=keyboardAction(e.code);if(code==='KeyC'&&keys.has('KeyC')&&!cStoppie)cycleView();releaseDigitalControl('key',code);});
+window.addEventListener('keyup',e=>{const code=keyboardAction(e.code);if(code==='KeyE')fuelStates[1].held=false;if(code==='KeyC'&&keys.has('KeyC')&&!cStoppie)cycleView();releaseDigitalControl('key',code);});
 document.querySelector('.touch').hidden=!FEATURES.touchControls;
 for(const button of document.querySelectorAll('[data-key]')){
  button.addEventListener('pointerdown',e=>{e.preventDefault();if(mode!=='ride')return;button.setPointerCapture(e.pointerId);pressDigitalControl('touch',e.pointerId,button.dataset.key,false);});
@@ -5604,6 +5767,8 @@ function rebuildObstacleGrid(){
   const ground=parkGroundY(prop.x,prop.z),radius=prop.shape==='cyl'?Math.max(prop.w,prop.d)/2:0;
   indexObstacle(prop.x,prop.z,prop.w,prop.d,prop.ry,ground,prop.y+prop.h/2,'parkProp',radius);
  }
+ for(const p of fuelPumpSolids)indexObstacle(p.x,p.z,p.w,p.d,p.ry,p.y-p.h/2,p.y+p.h/2,'pump');
+ for(const p of fuelPumpSolids)indexObstacle(p.x,p.z,p.w,p.d,p.ry,p.y-p.h/2,p.y+p.h/2,'pump');
  for(const [x,z,y=0] of L.poles)indexObstacle(x,z,0,0,0,y,y+6.5,'pole',.18);
  if(FEATURES.signs)for(const sign of PERSONAL.signs){
   if(sign.arch)for(const side of [-1,1])indexObstacle(side*(LANE_HALF-.05),sign.z,0,0,0,0,sign.y,'gate',.14);
@@ -6122,7 +6287,7 @@ function step(dt,clockRate=1){
   syncP2Pose();
  }else if(!twoP&&p2Actor)p2Actor.visible=false;
  follow(1-Math.exp(-(5.2+speedFraction()*SPEED_CONFIG.CAMERA_RESPONSE_BOOST)*dt),
-  1-Math.exp(-(5.2+p2SpeedFraction()*SPEED_CONFIG.CAMERA_RESPONSE_BOOST)*dt));
+  1-Math.exp(-(5.2+p2SpeedFraction()*SPEED_CONFIG.CAMERA_RESPONSE_BOOST)*dt),dt);
  if(!walking){p1.riderPoseInput=inp1;p1.riderPoseDt=(p1.riderPoseDt||0)+dt;}
  if(twoP){p2.riderPoseInput=inp2;p2.riderPoseDt=(p2.riderPoseDt||0)+dt;}
  if(inRace&&raceAi.active&&mode==='ride')stepRaceAi(dt);
@@ -6254,33 +6419,39 @@ function poseRider(s,parts,input,dt,slot,force=false,rest=false){
  }
  if(!rest&&FEATURES.riderPoseSafety&&!mountedPoseValid(parts,seat))poseRider(s,parts,idlePlayerInput,0,slot,true,true);
 }
+function poseWalker(swing,turn){
+ const bob=Math.abs(swing)*.065;
+ for(const p of walkerPlayer.parts){
+  const side=p.side||0,stride=swing*side,thigh=stride,shin=thigh-Math.max(0,-stride)*.65;
+  let x=side*.15,y=.99+bob,z=0,pitch=0;
+  if(side){
+   const arm=p.joint==='arm'||p.joint==='forearm'||p.joint==='hand';x=side*(arm?.31:.15);
+   const angle=arm?-stride:thigh,next=arm?angle+.24:shin,length=arm?.32:.45;
+   const top=arm?1.51+bob:y,first=p.joint==='arm'||p.joint==='thigh',tip=p.joint==='hand'||p.joint==='boot';
+   y=top-length*Math.cos(angle)*(first?.5:1);z=-length*Math.sin(angle)*(first?.5:1);
+   if(!first){y-=length*Math.cos(next)*(tip?1:.5);z-=length*Math.sin(next)*(tip?1:.5);}
+   pitch=tip?0:first?angle:next;p.h=tip?p.riderH:length*1.1;
+   if(p.joint==='boot')y=swing===0?p.h*.52:Math.max(y,p.h*.52);
+  }else if(p.isHead){x=p.rest[0];y=1.86+bob+p.rest[1]-2.04;z=p.rest[2]-.12;}
+  else if(p.joint==='chest'||p.joint==='flap'){y=1.48+bob;z=p.joint==='flap'?.18:0;}
+  else if(p.joint==='spine')y=1.25+bob;
+  p.x=x;p.y=y;p.z=z;p.rx=pitch;p.ry=p.isHead?-turn*.48:p.joint==='chest'?-turn*.21:0;p.rz=0;
+ }
+}
 function moveWalker(dt,clockRate){
  if(started)elapsed+=dt*clockRate;
- if(p1.mountAnim){
-  const m=p1.mountAnim;m.elapsed+=dt;
-  const u=clamp(m.elapsed/m.duration,0,1);
-  walkX=mix(m.fromX,m.target.x,u);walkZ=mix(m.fromZ,m.target.z,u);
-  walkYaw=Math.atan2(m.target.x-m.fromX,-(m.target.z-m.fromZ));
-  walkPhase+=dt*WALK.swingSpeed*1.4;
-  const swing=Math.sin(walkPhase)*WALK.swingAmp,bob=Math.abs(swing)*.065;
-  for(const p of walkerPlayer.parts){
-   const side=p.side||0,stride=swing*side,thigh=stride,shin=thigh-Math.max(0,-stride)*.65;
-   let x=side*.15,y=.99+bob,z=0,pitch=0;
-   if(side){
-    const arm=['arm','forearm','hand'].includes(p.joint);x=side*(arm?.31:.15);
-    const angle=arm?-stride:thigh,next=arm?angle+.24:shin,length=arm?.32:.45;
-    const top=arm?1.51+bob:y,first=p.joint==='arm'||p.joint==='thigh',tip=p.joint==='hand'||p.joint==='boot';
-    y=top-length*Math.cos(angle)*(first?.5:1);z=-length*Math.sin(angle)*(first?.5:1);
-    if(!first){y-=length*Math.cos(next)*(tip?1:.5);z-=length*Math.sin(next)*(tip?1:.5);}
-    pitch=tip?0:first?angle:next;p.h=tip?(arm?.17:.18):length*1.1;
-   }else if(p.isHead){x=p.rest[0];y=1.86+bob+p.rest[1]-2.04;z=p.rest[2]-.12;}
-   else if(p.joint==='chest'||p.joint==='flap'){y=1.48+bob;z=p.joint==='flap'?.18:0;}
-   else if(p.joint==='spine')y=1.25+bob;
-   Object.assign(p,{x,y,z,rx:pitch,ry:0,rz:0});
-  }
-  walkerPlayer.x=walkX;walkerPlayer.y=roadHeight(walkX,walkZ);walkerPlayer.z=walkZ;walkerPlayer.yaw=-walkYaw;
+ const mount=p1.mountAnim;
+ if(mount){
+  if(mount.target.occupied||!mount.target.visible){p1.mountAnim=null;poseWalker(0,0);return;}
+  mount.elapsed+=dt;
+  const u=clamp(mount.elapsed/VEHICLES.enterDuration,0,1);
+  const x=mix(mount.fromX,mount.x,u),z=mix(mount.fromZ,mount.z,u);
+  if(!walkSpotClear(x,z)){p1.mountAnim=null;poseWalker(0,0);return;}
+  walkX=x;walkZ=z;walkYaw=Math.atan2(mount.target.x-x,z-mount.target.z);
+  walkPhase+=dt*WALK.swingSpeed;
+  poseWalker(Math.sin(walkPhase)*WALK.swingAmp,0);updateWalkerRoot();
   updateExtras(dt);
-  if(u>=1)finishEnterVehicle(m.target);
+  if(u===1)finishEnterVehicle(mount.target);
   return;
  }
  const fwd=clamp((pressed('KeyW','ArrowUp')?1:0)-(pressed('KeyS','ArrowDown')?1:0)+(walkStick.active?-walkStick.y:0),-1,1);
@@ -6290,10 +6461,10 @@ function moveWalker(dt,clockRate){
  const moveSpeed=fwd*WALK.speed*run;
  velocity=moveSpeed;
  const dx=Math.sin(walkYaw)*moveSpeed*dt,dz=-Math.cos(walkYaw)*moveSpeed*dt;
- if(legalWalk(walkX+dx,walkZ+dz)){walkX+=dx;walkZ+=dz;}
+ if(walkSpotClear(walkX+dx,walkZ+dz)){walkX+=dx;walkZ+=dz;}
  else{
-  if(legalWalk(walkX+dx,walkZ))walkX+=dx;
-  else if(legalWalk(walkX,walkZ+dz))walkZ+=dz;
+  if(walkSpotClear(walkX+dx,walkZ))walkX+=dx;
+  else if(walkSpotClear(walkX,walkZ+dz))walkZ+=dz;
  }
  if(FEATURES.softBoundary){
   const wdx=walkX-WORLD.center[0],wdz=walkZ-WORLD.center[1],wdist=Math.hypot(wdx,wdz);
@@ -6306,24 +6477,7 @@ function moveWalker(dt,clockRate){
  if(Math.abs(fwd)>.05)walkPhase+=dt*WALK.swingSpeed*Math.abs(fwd)*run;
  else walkPhase=mix(walkPhase,Math.round(walkPhase/Math.PI)*Math.PI,1-Math.exp(-10*dt));
  const swing=Math.abs(fwd)>.05?Math.sin(walkPhase)*WALK.swingAmp*Math.sign(fwd)*run:0;
- const bob=Math.abs(swing)*.065;
- for(const p of walkerPlayer.parts){
-  const side=p.side||0,stride=swing*side,thigh=stride,shin=thigh-Math.max(0,-stride)*.65;
-  let x=side*.15,y=.99+bob,z=0,pitch=0;
-  if(side){
-   const arm=['arm','forearm','hand'].includes(p.joint);x=side*(arm?.31:.15);
-   const angle=arm?-stride:thigh,next=arm?angle+.24:shin,length=arm?.32:.45;
-   const top=arm?1.51+bob:y,first=p.joint==='arm'||p.joint==='thigh',tip=p.joint==='hand'||p.joint==='boot';
-   y=top-length*Math.cos(angle)*(first?.5:1);z=-length*Math.sin(angle)*(first?.5:1);
-   if(!first){y-=length*Math.cos(next)*(tip?1:.5);z-=length*Math.sin(next)*(tip?1:.5);}
-   pitch=tip?0:first?angle:next;p.h=tip?(arm?.17:.18):length*1.1;
-  }else if(p.isHead){x=p.rest[0];y=1.86+bob+p.rest[1]-2.04;z=p.rest[2]-.12;}
-  else if(p.joint==='chest'||p.joint==='flap'){y=1.48+bob;z=p.joint==='flap'?.18:0;}
-  else if(p.joint==='spine')y=1.25+bob;
-  Object.assign(p,{x,y,z,rx:pitch,ry:p.isHead?-turn*.48:p.joint==='chest'?-turn*.21:0,rz:0});
- }
- walkerPlayer.x=walkX;walkerPlayer.y=parkWalkHeight(walkX,walkZ);walkerPlayer.z=walkZ;walkerPlayer.yaw=-walkYaw;
- updateExtras(dt);
+ poseWalker(swing,turn);updateWalkerRoot();updateExtras(dt);
 }
 const reducedDriftMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function driftMotion(st){return settings.shake&&!reducedDriftMotion.matches?Math.abs(st.slide||0)*(tv.enabled?DRIFT.tvMotion:1):0;}
@@ -6390,12 +6544,10 @@ function moveBikeFor(s,inp,dt,clockRate,slot=1){
  const vSpec=activeVehicleSpec(s),isMoto=s.vehicleType==='motorcycle';
  const vSpd=isMoto?selectedBike.speed:vSpec.speed,vAcc=isMoto?selectedBike.acceleration:vSpec.accel;
  const vStr=isMoto?selectedBike.steering:vSpec.turnRate,vDrf=(isMoto?selectedBike.drift:vSpec.drift)??1;
- const av=s.activeVehicle,usesFuel=FEATURES.economy&&vSpec.id!=='bicycle'&&av;
+ const av=s.activeVehicle,usesFuel=fuelServiceEnabled()&&vSpec.id!=='bicycle'&&av;
  if(usesFuel&&av.fuel>0&&(inp.gas||inp.nitro||Math.abs(s.velocity)>.6)){
   const drain=(ECONOMY.drainPerSecBase*(inp.gas?1:.25)+Math.abs(s.velocity)*ECONOMY.drainPerSpeed)*(inp.nitro&&s.nitro>0?ECONOMY.nitroDrainMul:1)*(vSpec.fuelScale||1);
   av.fuel=Math.max(0,av.fuel-drain*dt);
-  if(s===p1&&av.fuel<=ECONOMY.lowFuelPct&&!av.lowFuelWarned){av.lowFuelWarned=true;showToast('Low fuel! Visit a petrol pump',2.8);}
-  if(s===p1&&av.fuel<=0){showToast('Out of fuel! Coast or press E to walk',2.8);}
  }
  const outOfFuel=usesFuel&&av.fuel<=0;
  const boosting=!outOfFuel&&inp.nitro&&s.nitro>0&&!inp.brake&&!inp.hand&&!s.stunt.air;
@@ -6423,17 +6575,17 @@ function moveBikeFor(s,inp,dt,clockRate,slot=1){
   if(s===p1){driftActive=sliding;driftPending=st.driftPoints||0;driftBank=st.driftBank||0;}
   const handDecel=(sliding?DRIFT.decel:18)*mix(1,WEATHER.rain.brakeScale,wet)*mix(.75,1,surf.grip);
   const gripScale=mix(1,WEATHER.rain.gripScale,wet)*surf.grip*(vSpec.grip||1);
-  const maxNormal=SPEED_CONFIG.MAX_SPEED*vSpd/3.6*surf.maxSpeed;
+  const maxNormal=outOfFuel?ECONOMY.limpKmh/3.6:SPEED_CONFIG.MAX_SPEED*vSpd/3.6*surf.maxSpeed;
   const maxNitro=SPEED_CONFIG.NITRO_SPEED*vSpd/3.6*mix(1,surf.maxSpeed,.5);
   s.bounceLock=Math.max(0,(s.bounceLock||0)-dt);
   s.impactCooldown=Math.max(0,(s.impactCooldown||0)-dt);
   const fxH=Math.sin(s.heading),fzH=-Math.cos(s.heading);
   const throttleIntoWall=s.bounceLock>0&&(fxH*(s.bounceNx||0)+fzH*(s.bounceNz||0))<-.3;
   if(inp.hand&&!inp.brake)s.velocity=Math.sign(s.velocity)*Math.max(0,Math.abs(s.velocity)-handDecel*dt);
-  else if(inp.brake)s.velocity=Math.max(-5.2,s.velocity-(s.velocity>0?brakeDecel:3.8)*dt);
+  else if(inp.brake)s.velocity=Math.max(outOfFuel?-maxNormal:-5.2,s.velocity-(s.velocity>0?brakeDecel:3.8)*dt);
   else if(boosting&&!throttleIntoWall)s.velocity=Math.min(maxNitro,s.velocity+SPEED_CONFIG.NITRO_ACCELERATION*vAcc*surf.accel*dt);
   else if(s.velocity>maxNormal)s.velocity=Math.max(maxNormal,s.velocity-SPEED_CONFIG.BOOST_COAST_DOWN*dt);
-  else if(!outOfFuel&&inp.gas&&!throttleIntoWall)s.velocity=Math.min(maxNormal,s.velocity+(s.velocity<0?10:SPEED_CONFIG.ACCELERATION*vAcc*surf.accel)*dt);
+  else if(inp.gas&&!throttleIntoWall)s.velocity=Math.min(maxNormal,s.velocity+(outOfFuel?ECONOMY.limpAccel:s.velocity<0?10:SPEED_CONFIG.ACCELERATION*vAcc*surf.accel)*dt);
   else s.velocity=Math.sign(s.velocity)*Math.max(0,Math.abs(s.velocity)-(1.5+surf.drag+.055*Math.abs(s.velocity)+(outOfFuel?1.4:0))*dt);
   if(surf.drag>0&&Math.abs(s.velocity)>2)s.velocity-=Math.sign(s.velocity)*surf.drag*.35*dt;
   s.steer=mix(s.steer,turn,1-Math.exp(-(11-wet*6)*dt));
@@ -6685,6 +6837,9 @@ function updateMinimap(px,pz,pyaw,twoP){
   for(const st of ECONOMY.stations){
    c.fillStyle=st.color;c.fillRect(st.x-ms/2,st.z-ms/2,ms,ms);
   }
+  c.save();c.textAlign='center';c.textBaseline='middle';c.font=(17/s)+'px system-ui';
+  for(const p of fuelPumps){c.fillStyle='#ffcc42';c.fillText('⛽',p.x,p.z);}
+  c.restore();
  }
  if(FEATURES.activities){
   const as=4/s;
@@ -6796,7 +6951,89 @@ function applyOsmWorld(osm){
  if(locEl)locEl.lastChild.textContent=' OPENSTREETMAP COLONY';
  return true;
 }
+function fuelServiceEnabled(){return FEATURES.economy&&FEATURES.fuelService;}
+function pumpLocationClear(x,z,bayX,bayZ){
+ if(Math.hypot(x-WORLD.center[0],z-WORLD.center[1])>WORLD.radius-10)return false;
+ if(onNetwork(x,z,-2.7)||obstacleAt(x,z,null,2.5,2.5,2.5))return false;
+ if(obstacleAt(bayX,bayZ,null,1.45,1.45,1.45))return false;
+ const dx=bayX-x,dz=bayZ-z,length=Math.hypot(dx,dz)||1;
+ for(let step=1;step<=5;step++)if(obstacleAt(bayX+dx*step/length,bayZ+dz*step/length,null,.95,.95,.95))return false;
+ for(const pump of fuelPumps)if(Math.hypot(x-pump.x,z-pump.z)<16)return false;
+ return true;
+}
+function osmFuelSite(spec){
+ let best=Infinity,site=null;
+ const goalX=spec.free?spawn[0]:spec.x,goalZ=spec.free?spawn[1]:spec.z,point={};
+ for(const road of networkRoads.values())for(let along=8;along<road.length-5;along+=16){
+  roadPoint(road,along,point);
+  for(const side of [-1,1]){
+   const edge=road.width/2+8,dx=Math.cos(point.angle)*side,dz=-Math.sin(point.angle)*side;
+   const x=point.x+dx*edge,z=point.z+dz*edge,bayX=x-5*dx,bayZ=z-5*dz;
+   const distance=(x-goalX)**2+(z-goalZ)**2;
+   if(distance<best&&pumpLocationClear(x,z,bayX,bayZ)){best=distance;site={x,z,bayX,bayZ};}
+  }
+ }
+ return site;
+}
+function buildFuelPumps(){
+ if(!fuelServiceEnabled()||fuelPumps.length)return;
+ const oldGroup=group;group=world;
+ for(const spec of ECONOMY.pumps){
+  const anchor=osmLoaded?osmFuelSite(spec):spec;
+  if(!anchor)continue;
+  const dx=anchor.bayX-anchor.x,dz=anchor.bayZ-anchor.z;
+  let x=anchor.x,z=anchor.z,ok=false;
+  for(let ring=0;ring<=12&&!ok;ring++)for(let i=0;i<(ring?16:1);i++){
+   const angle=i*TAU/16;
+   x=anchor.x+Math.sin(angle)*ring*3;z=anchor.z+Math.cos(angle)*ring*3;
+   if(pumpLocationClear(x,z,x+dx,z+dz)){ok=true;break;}
+  }
+  if(!ok)continue;
+  const y=roadHeight(x,z),p={...spec,x,z,bayX:x+dx,bayZ:z+dz,y,markers:[]};
+  fuelPumps.push(p);
+  const red='#cb3227',yellow='#ffd04d';
+  const solid=(color,px,py,pz,w,h,d,yaw=0)=>fuelPumpSolids.push(box(color,px,py,pz,w,h,d,0,yaw));
+  const yaw=Math.atan2(dx,dz),sx=Math.sin(yaw),sz=Math.cos(yaw);
+  box('#9f8e70',p.bayX,roadHeight(p.bayX,p.bayZ)+.026,p.bayZ,5.2,.026,5.2);
+  box(red,x,y+3.45,z,4.4,.32,4.4);
+  box(yellow,x,y+3.25,z,4.5,.13,4.5);
+  for(const sx of [-1,1])for(const sz of [-1,1])solid(red,x+sx*1.65,y+1.6,z+sz*1.65,.19,3.2,.19);
+  for(const side of [-1,1]){
+   const px=x+sz*side*.72,pz=z-sx*side*.72;
+   solid(red,px,y+.79,pz,.72,1.58,.82,yaw);
+   box(yellow,px,y+1.25,pz,.75,.42,.86,0,yaw);
+   box('#303431',px+sx*.45,y+1.28,pz+sz*.45,.48,.22,.04,0,yaw);
+  }
+  solid('#803a29',x,y+4.4,z,.24,2,.24);
+  box(yellow,x,y+5.65,z,4.6,1.05,.24,0,yaw);
+  for(const side of [-1,1]){
+   const sign=label('PETROL',x+sx*side*.13,y+5.65,z+sz*side*.13,4.3,.95,yaw+(side<0?Math.PI:0));
+   sign.fuelBoard=true;
+  }
+  for(let slot=1;slot<=2;slot++){
+   const el=document.createElement('span');el.className='fuel-marker';el.hidden=true;
+   el.textContent='⛽ PETROL';byId('hud').append(el);p.markers[slot]=el;
+  }
+ }
+ group=oldGroup;rebuildSceneryCells();rebuildObstacleGrid();
+}
+function positionFuelMarkers(c,fov,x,width,height,slot){
+ if(!fuelPumps.length)return;
+ const dx=c.tx-c.x,dz=c.tz-c.z,planar=Math.hypot(dx,dz)||1;
+ const sx=dx/planar,sz=dz/planar,pitch=Math.atan2(c.ty-c.y,planar),sp=Math.sin(pitch),cp=Math.cos(pitch);
+ const roll=c.roll||0,cr=Math.cos(roll),sr=Math.sin(roll),focal=height/(2*Math.tan(radians(fov)/2));
+ for(const p of fuelPumps){
+  const el=p.markers[slot],a=p.x-c.x,b=p.y+ECONOMY.markerHeight-c.y,d=p.z-c.z;
+  const forward=a*sx+d*sz,depth=forward*cp+b*sp;
+  const u=-a*sz+d*sx,v=b*cp-forward*sp;
+  const screenX=width/2+(u*cr+v*sr)*focal/depth,screenY=height/2-(v*cr-u*sr)*focal/depth;
+  el.hidden=depth<.1||Math.hypot(a,d)>ECONOMY.markerRange||screenX<0||screenX>width||screenY<18||screenY>height;
+  if(!el.hidden){el.style.left=(x+screenX)+'px';el.style.top=screenY+'px';}
+  if(slot===1&&!isTwoPlayer())p.markers[2].hidden=true;
+ }
+}
 function bootRenderBackend(){
+ buildFuelPumps();
  if(parkBuilt)for(const warning of parkGroundWarnings){
   debugEntries.push({text:'[Warning] Palwal Park: '+warning,count:1});
   console.warn('[Palwal Park]',warning);
@@ -6844,7 +7081,10 @@ function buildShareUrl(relativeTarget){
  }
  return new URL(relativeTarget,location.href).href;
 }
-function controllerUrlFor(slotNum){return buildShareUrl('controller.html?room='+roomCode+'&player='+slotNum);}
+function controllerPage(slotNum){
+ return (fuelServiceEnabled()?'index.html?fuelPhone=1&':'controller.html?')+'room='+roomCode+'&player='+slotNum;
+}
+function controllerUrlFor(slotNum){return buildShareUrl(controllerPage(slotNum));}
 function updateSlotBadge(badgeId,textId,slot){
  const b=byId(badgeId),t=byId(textId);
  if(!b||!t)return;
@@ -6870,7 +7110,7 @@ function renderPhonePanelStatus(){
  else if(c1||c2)el.textContent=tr('{0} connected — waiting for other phone or tap Back.',raceNames[c1?1:2]);
  else if(location.protocol==='file:')el.textContent='Opened via file:// — run an HTTP/HTTPS server so your phone can open controller.html.';
  else if(phonePeerState==='offline')el.textContent='Signalling unavailable (offline or PeerJS blocked). Keyboard still works.';
- else if(phonePeerState==='ready')el.textContent='Scan Player 1 / Player 2 QR or enter room code on controller.html.';
+ else if(phonePeerState==='ready')el.textContent=fuelServiceEnabled()?'Scan a player QR to open the controller with fuel controls.':'Scan Player 1 / Player 2 QR or enter room code on controller.html.';
  else el.textContent='Connecting to PeerJS signalling...';
 }
 const qrCache=new Map();
@@ -6907,8 +7147,8 @@ function renderPhonePanel(){
  byId('phoneCode').textContent=roomCode;
  const portPart=location.port?':'+location.port:'';
  const u1=controllerUrlFor(1),u2=controllerUrlFor(2);
- byId('phoneUrl1').textContent=u1||('http://<laptop-ip>'+portPart+'/controller.html?room='+roomCode+'&player=1');
- byId('phoneUrl2').textContent=u2||('http://<laptop-ip>'+portPart+'/controller.html?room='+roomCode+'&player=2');
+ byId('phoneUrl1').textContent=u1||('http://<laptop-ip>'+portPart+'/'+controllerPage(1));
+ byId('phoneUrl2').textContent=u2||('http://<laptop-ip>'+portPart+'/'+controllerPage(2));
  byId('copyPhoneUrl1').disabled=!u1;byId('copyPhoneUrl2').disabled=!u2;
  renderQrInto('phoneQr1',u1);
  renderQrInto('phoneQr2',u2);
@@ -6935,6 +7175,12 @@ function wireCopyBtn(btnId,getUrl,label){
 wireCopyBtn('copyPhoneUrl1',()=>controllerUrlFor(1),'Copy P1');
 wireCopyBtn('copyPhoneUrl2',()=>controllerUrlFor(2),'Copy P2');
 function handlePhoneAction(act,slotNum=1){
+ if(fuelServiceEnabled()&&mode==='ride'){
+  const state=fuelStates[slotNum];
+  if(act==='refuel'){state.phone=!state.phone;return;}
+  if(act==='fuelGuide'){state.guide=!state.guide;return;}
+  if(act==='fuelDelivery'){callFuelDelivery(slotNum);return;}
+ }
  if(act==='radioNext'){if(FEATURES.radio)cycleRadio(1);return;}
  if(act==='radioOff'){if(FEATURES.radio)setRadioPower(false);return;}
  if(slotNum===1){
@@ -7025,7 +7271,9 @@ function assignConnToSlot(conn,slotNum){
    (activeMode==='badges'&&badgesReturn==='pause')||
    (activeMode==='race'&&raceReturn==='pause')){
    const overlayWasHidden=byId('overlay').hidden,pauseWasDisabled=byId('pause').disabled;
+   const levels=snapshotVehicleFuel(),free=[fuelStates[1].freeUsed,fuelStates[2].freeUsed];
    reset();
+   restoreVehicleFuel(levels,free);
    mode=activeMode;byId('overlay').hidden=overlayWasHidden;byId('pause').disabled=pauseWasDisabled;
   }
   p2Actor.visible=true;syncP2Pose();
@@ -7657,16 +7905,103 @@ function playerBlockId(){
 function inPowerCutNow(){
  return FEATURES.livingWorld&&activePowerCutBlock>=0&&playerBlockId()===activePowerCutBlock;
 }
-function refillActiveVehicle(slot=1){
- const riderState=slot===2?p2:p1,av=riderState.activeVehicle;
- if(!av||riderState.vehicleType==='bicycle')return false;
- if(av.fuel>=99.5)return false;
- const cost=garageData.coins>=ECONOMY.refuelCost?ECONOMY.refuelCost:0;
- if(cost>0){garageData.coins-=cost;saveGarage();}
- av.fuel=100;av.lowFuelWarned=false;
- if(slot===1){effect('pickup');showToast(cost?'Refueled (-'+cost+' Coins)':'Refueled (Free community top-up)',2.2);}
+const fuelStates=[null,...[1,2].map(slot=>{
+ const panel=byId('fuelService'+slot);
+ return {panel,arrow:panel.querySelector('b'),text:panel.querySelector('span'),bar:panel.querySelector('progress'),
+  delivery:panel.querySelector('button'),guide:true,freeUsed:false,held:false,phone:false,work:0,target:null,pump:null};
+})];
+function fuelVehicle(slot){
+ const s=slot===2?p2:p1;
+ return s.vehicleType==='bicycle'?null:s.activeVehicle;
+}
+function nearestFuelPump(x,z,inBay=false){
+ let nearest=null,best=inBay?ECONOMY.bayRadius**2:Infinity;
+ for(const pump of fuelPumps){
+  const distance=(pump.bayX-x)**2+(pump.bayZ-z)**2;
+  if(distance<=best){nearest=pump;best=distance;}
+ }
+ return nearest;
+}
+function setFuel(v,amount){
+ v.fuel=clamp(amount,0,100);
+}
+function storeFuelChange(){
+ saveGarage();
+ saveProgress();
+}
+function fuelKeyDown(e,code){
+ if(!fuelServiceEnabled()||mode!=='ride'||walking||!fuelVehicle(1))return false;
+ const state=fuelStates[1];
+ if(code!=='KeyE'||(!state.held&&!nearestFuelPump(posX,posZ,true)))return false;
+ e.preventDefault();state.held=true;
  return true;
 }
+function callFuelDelivery(slot){
+ if(!fuelServiceEnabled()||mode!=='ride')return;
+ const v=fuelVehicle(slot),d=ECONOMY.delivery;
+ if(!v||v.deliveryAt||v.fuel>=100)return;
+ if(garageData.coins<d.cost){showToast('Fuel delivery costs '+d.cost+' coins');return;}
+ garageData.coins-=d.cost;v.deliveryAt=Date.now()+d.seconds*1000;
+ storeFuelChange();
+}
+function updateFuelService(dt){
+ if(!fuelServiceEnabled())return;
+ const now=Date.now(),d=ECONOMY.delivery;
+ for(const v of worldVehicles)if(v.deliveryAt&&v.deliveryAt<=now){
+  v.deliveryAt=0;setFuel(v,v.fuel+d.fuel);storeFuelChange();
+  showToast('Fuel delivery arrived · +'+d.fuel+'%');
+ }
+ for(let slot=1;slot<=2;slot++){
+  const state=fuelStates[slot],s=slot===1?p1:p2,v=fuelVehicle(slot);
+  if(!v||(slot===2&&!isTwoPlayer())){state.panel.hidden=true;state.phone=false;state.work=0;continue;}
+  const x=slot===1?playerX():s.x,z=slot===1?playerZ():s.z;
+  const pump=(slot===2||!walking)?nearestFuelPump(x,z,true):null;
+  const nearest=nearestFuelPump(x,z),stopped=Math.abs(s.velocity)*3.6<=ECONOMY.stopKmh&&!s.stunt.air&&!s.stunt.crash;
+  const free=pump?.free&&!state.freeUsed&&v.fuel<=100-ECONOMY.freeRefill;
+  const amount=Math.min(100-v.fuel,free?ECONOMY.freeRefill:ECONOMY.fuelPerCoin);
+  const armed=state.held||state.phone;
+  if(state.target!==v||state.pump!==pump){state.work=0;state.target=v;state.pump=pump;}
+  const filling=armed&&pump&&stopped&&amount>0&&(free||garageData.coins>0);
+  if(filling){
+   state.work+=dt*ECONOMY.refuelRate;
+   if(state.work+1e-7>=amount){
+    if(free)state.freeUsed=true;else garageData.coins--;
+    setFuel(v,v.fuel+amount);state.work=0;storeFuelChange();
+    if(slot===1)effect('pickup');
+   }
+  }else{state.work=0;state.phone=false;}
+  const low=v.fuel<=ECONOMY.lowFuelPct,guiding=state.guide&&low&&nearest;
+  state.panel.hidden=!(low||pump||v.deliveryAt);
+  if(state.panel.hidden)continue;
+  const distance=nearest?Math.round(Math.hypot(x-nearest.bayX,z-nearest.bayZ)):0;
+  const destination=nearest?' · '+nearest.name+' '+distance+' m':'';
+  let text='';
+  if(pump){
+   text=pump.name+' · '+Math.floor(v.fuel)+'% · '+ECONOMY.fuelPerCoin+'% / coin';
+   if(garageData.coins>0)text+=' · '+garageData.coins+' coins available';
+   if(v.fuel>=100)text+=' · Full';
+   else if(!stopped)text+=' · Stop to refuel';
+   else if(!free&&garageData.coins===0)text+=' · No coins';
+   else text+=(slot===1?' · Hold '+currentKey('KeyE'):' · Press Refuel on phone')+(free?' · Free '+ECONOMY.freeRefill+'% available':'');
+  }else if(low)text=(v.fuel<=0?'Out of fuel - walk or limp to the nearest pump, or switch to the bicycle':'Low fuel · '+Math.floor(v.fuel)+'%')+destination;
+  if(v.deliveryAt)text+=(text?' · ':'')+'Delivery in '+Math.ceil((v.deliveryAt-now)/1000)+' s';
+  if(state.text.textContent!==text)state.text.textContent=text;
+  state.arrow.hidden=!guiding;
+  if(guiding){
+   const cam=slot===1?cameraState:p2.cam;
+   const angle=Math.atan2(nearest.bayX-x,z-nearest.bayZ)-Math.atan2(cam.tx-cam.x,cam.z-cam.tz);
+   state.arrow.style.transform='rotate('+angle+'rad)';
+   state.arrow.title=nearest.name+' '+distance+' m';
+  }
+  state.bar.hidden=!filling;state.bar.value=amount>0?Math.min(1,state.work/amount):0;
+  state.delivery.hidden=!(low&&!v.deliveryAt&&!pump);
+  state.delivery.disabled=garageData.coins<d.cost;
+  const label='Call fuel delivery ('+d.cost+' coins)';
+  if(state.delivery.textContent!==label)state.delivery.textContent=label;
+ }
+}
+for(let slot=1;slot<=2;slot++)fuelStates[slot].delivery.onclick=()=>callFuelDelivery(slot);
+window.addEventListener('blur',()=>{fuelStates[1].held=false;});
 function closeStationShop(){
  byId('stationShopPanel').hidden=true;
  if(shopReturnMode==='ride')resume();
@@ -7683,7 +8018,7 @@ function renderStationShop(kind){
   const top=document.createElement('div');top.className='item-top';top.textContent='Full Tune & Top-Up';
   const btn=document.createElement('button');btn.type='button';btn.className='buy';
   btn.textContent='Tune-up (Free)';
-  btn.onclick=()=>{if(p1.activeVehicle){p1.activeVehicle.hp=100;p1.activeVehicle.fuel=100;p1.activeVehicle.lowFuelWarned=false;}effect('pickup');showToast('Bike tuned & topped up!');renderStationShop(kind);};
+  btn.onclick=()=>{if(p1.activeVehicle)p1.activeVehicle.hp=100;effect('pickup');showToast('Bike tuned!');renderStationShop(kind);};
   repCard.append(top,btn);grid.appendChild(repCard);
   for(const col of SHOP.colours){
    const owned=garageData.unlocked.includes(col.id)||col.price===0;
@@ -7741,7 +8076,6 @@ function renderStationShop(kind){
 }
 function openStationShop(st){
  if(!FEATURES.economy||!st||mode!=='ride')return;
- if(st.kind==='pump'){refillActiveVehicle(1);return;}
  shopReturnMode=mode;mode='shop';currentShopKind=st.kind;clearInput();updateEngine();
  byId('setup').hidden=true;byId('helpText').hidden=true;byId('garagePanel').hidden=true;byId('achievementsPanel').hidden=true;
  byId('phonePanel').hidden=true;byId('racePanel').hidden=true;byId('onlinePanel').hidden=true;
@@ -7796,14 +8130,9 @@ function updateEconomy(dt){
   const {st,actor:a}=stationRings[i];
   const d=Math.hypot(px-st.x,pz-st.z);
   a.yaw+=dt*1.2;
-  if(st.kind==='pump'&&d<=ECONOMY.pumpAutoRefillRadius&&!walking&&p1.vehicleType!=='bicycle'&&p1.activeVehicle&&p1.activeVehicle.fuel<99){
-   refillActiveVehicle(1);
-  }
-  if(isTwoPlayer()&&st.kind==='pump'&&Math.hypot(p2.x-st.x,p2.z-st.z)<=ECONOMY.pumpAutoRefillRadius&&p2.vehicleType!=='bicycle'&&p2.activeVehicle&&p2.activeVehicle.fuel<99){
-   refillActiveVehicle(2);
-  }
   if(d<=ECONOMY.shopTriggerRadius)nearbyStation=st;
  }
+ updateFuelService(dt);
 }
 function updateActivities(dt){
  const hud=byId('activityHud'),txt=byId('activityText');
@@ -7866,7 +8195,7 @@ function syncContextPrompt(){
  if(mode!=='ride'||gameMode==='race'){wrap.hidden=true;return;}
  if(nearbyStation){
   wrap.hidden=false;
-  btn.textContent=nearbyStation.kind==='pump'?'Press G · Refuel ('+ECONOMY.refuelCost+' Coins)':'Press G · '+nearbyStation.name;
+  btn.textContent='Press G · '+nearbyStation.name;
  }else if(nearbyActivity&&!activeActivity){
   wrap.hidden=false;
   btn.textContent='Press G · Start '+nearbyActivity.spec.label;
@@ -7908,7 +8237,7 @@ function updateLivingWorld(dt){
  }
 }
 window.__phaseDTest={
- refillActiveVehicle,openStationShop,closeStationShop,startActivity,cancelActivity,updateEconomy,updateActivities,updateLivingWorld,
+ openStationShop,closeStationShop,startActivity,cancelActivity,updateEconomy,updateActivities,updateLivingWorld,
  getState:()=>({nearbyStation,nearbyActivity,activeActivity,activePowerCutBlock,schoolZoneWarnCd})
 };
 // Clip Recording (rolling 20s WebM buffer using staggered MediaRecorder slots)
