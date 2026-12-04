@@ -113,7 +113,7 @@ const PERF_TV={
  qualityScale:{Low:.4,Medium:.6,High:.8}
 };
 const FEATURES={freeRoam:true,softBoundary:true,chunkScenery:true,minimapZoom:true,autoRight:true,
- vehicles:true,seatDebug:true,uniqueJumps:true,saveSystem:true,osmMap:true,onlineFreeRoam:true,economy:true,activities:true,livingWorld:true,
+ vehicles:true,seatDebug:true,parkTerrainFixes:true,uniqueJumps:true,saveSystem:true,osmMap:true,onlineFreeRoam:true,economy:true,activities:true,livingWorld:true,
  animatedRider:true,riderPoseSafety:true,riderModel:true,tyreSamples:true,tvMode:true,slopes:false,shortcut:true,waypoints:true,resetToRoad:true,sound:true,engineSamples:true,localRadio:true,youtubeRadio:true,ambient:true,timeOfDay:true,personalisation:true,signs:true,
  npcs:true,bikeSelection:true,bestTime:true,ghost:true,collectibles:true,cameraModes:true,
  photoMode:true,slowMotion:true,particles:true,skidMarks:true,speedFov:true,touchControls:true,shadows:true,autoQuality:true,
@@ -674,6 +674,9 @@ const VEHICLES={
   ['bicycle',-96,122,0,'#b55442']
  ]
 };
+const PALWAL_PARK={x:-105,z:125,w:54,d:46,pathWidth:3.4,grassY:.025,pathY:.045,crossPathY:.052,layerDepth:.008,
+ snapWarning:.05,near:.3,shadowSpan:28,shadowFar:115,shadowBias:-.00022,shadowNormalBias:.045,
+ rampZ:109,rampFlank:2,rampRunout:3.8,rampPitchProbe:.35,boardWidth:.24,boardTints:[0xffffff,0xe8dbc8,0xf3e9dc]};
 const JUMPS=[
  {id:'jump_main_north',name:'Main Road Kicker',start:[-1.6,58],radius:4.5,landing:[-1.6,71],landRadius:8,minDist:8},
  {id:'jump_east_market',name:'Market Overpass Leap',start:[1.8,246],radius:4.5,landing:[1.8,261],landRadius:8,minDist:9},
@@ -681,7 +684,9 @@ const JUMPS=[
  {id:'jump_balcony_lane',name:'Balcony Alley Boost',start:[63,178],radius:4.5,landing:[74,195],landRadius:8,minDist:9},
  {id:'jump_west_diagonal',name:'West Diagonal Launch',start:[-136,308],radius:4.5,landing:[-152,318],landRadius:8.5,minDist:10},
  {id:'jump_workshop_south',name:'Workshop Yard Hopper',start:[431,458],radius:4.5,landing:[431,474],landRadius:8.5,minDist:9},
- {id:'jump_park_gap',name:'Palwal Park Ridge',start:[-115,104],radius:4.5,landing:[-96,104],landRadius:8.5,minDist:9,ramp:{x:-115,z:104,width:3.6,length:3.0,angle:27,yaw:Math.PI/2,direction:1}},
+ {id:'jump_park_gap',name:'Palwal Park Ridge',start:[-115,FEATURES.parkTerrainFixes?PALWAL_PARK.rampZ:104],radius:4.5,
+  landing:[-96,FEATURES.parkTerrainFixes?PALWAL_PARK.rampZ:104],landRadius:8.5,minDist:9,
+  ramp:{x:-115,z:FEATURES.parkTerrainFixes?PALWAL_PARK.rampZ:104,width:3.6,length:3.0,angle:27,yaw:Math.PI/2,direction:1,park:FEATURES.parkTerrainFixes}},
  {id:'jump_field_launch',name:'Play Field Skyward',start:[140,480],radius:4.5,landing:[160,480],landRadius:9,minDist:10,ramp:{x:140,z:480,width:3.8,length:3.1,angle:28,yaw:Math.PI/2,direction:1}},
  {id:'jump_stunt_park',name:'Stunt Park Bowl',start:[344,18.1],radius:4.5,landing:[357,18.1],landRadius:8,minDist:8},
  {id:'jump_west_market',name:'West Bazaar Ramp',start:[-295,351],radius:4.5,landing:[-315,351],landRadius:8.5,minDist:9.5,ramp:{x:-295,z:351,width:3.6,length:3.0,angle:27,yaw:-Math.PI/2,direction:1}},
@@ -1243,6 +1248,7 @@ function surfaceAt(x,z){
  if(FEATURES.stuntPark&&((x>STUNT_PARK.minX&&x<STUNT_PARK.maxX&&z>=STUNT_PARK.minZ&&z<=STUNT_PARK.maxZ)||((x-ROAD_NETWORK.stuntPark.at[0])**2+(z-ROAD_NETWORK.stuntPark.at[1])**2)<ROAD_NETWORK.stuntPark.radius**2))return SURFACES.paver;
  if(onNetwork(x,z,0))return SURFACES.road;
  if(onNetwork(x,z,-2))return SURFACES.paver;
+ if(parkBuilt&&inPalwalPark(x,z))return SURFACES.grass;
  let hit=null;
  for(const z0 of zoneIndex.get(cellAt(x,z))||emptyCell){
   const dx=x-z0.x,dz=z-z0.z;
@@ -1328,8 +1334,62 @@ if(FEATURES.landmarkBoards)for(const b of LANDMARKS.boards){
  const face=label(b.name,b.x+Math.sin(b.angle)*.03,b.y,b.z,b.width,b.height,b.angle);face.houseBoard=true;
 }
 const radians=degrees=>degrees*Math.PI/180;
+const parkRampMesh={vertices:[],faces:[],tints:[]},parkSolids=[],parkGroundWarnings=[];
+let parkBuilt=false;
+function inPalwalPark(x,z){
+ return Math.abs(x-PALWAL_PARK.x)<=PALWAL_PARK.w/2&&Math.abs(z-PALWAL_PARK.z)<=PALWAL_PARK.d/2;
+}
+function parkGroundY(x,z){
+ const park=PALWAL_PARK,dx=Math.abs(x-park.x),dz=Math.abs(z-park.z);
+ const layer=dx<=park.pathWidth/2&&dz<=park.d/2-2?park.crossPathY:
+  dz<=park.pathWidth/2&&dx<=park.w/2-2?park.pathY:park.grassY;
+ return roadHeight(x,z)+layer;
+}
+function parkedVehicleGround(x,z){
+ return parkBuilt&&inPalwalPark(x,z)?parkGroundY(x,z):roadHeight(x,z);
+}
+function snapParkProp(name,first,x,z,oldBottom){
+ let bottom=Infinity;
+ for(let i=first;i<world.length;i++){
+  const p=world[i];
+  const halfHeight=p.shape==='parkRamp'?0:p.shape==='leaf'?p.h*.53*(1+Math.sqrt(5))/Math.sqrt(10+2*Math.sqrt(5)):p.h/2;
+  bottom=Math.min(bottom,p.y-halfHeight);
+ }
+ const ground=parkGroundY(x,z),offset=ground-bottom,gap=(oldBottom??bottom)-ground;
+ if(Math.abs(gap)>PALWAL_PARK.snapWarning)parkGroundWarnings.push(name+' at ('+x.toFixed(2)+', '+z.toFixed(2)+') was '+Math.abs(gap).toFixed(3)+' m '+(gap>0?'above':'below')+' the ground.');
+ for(let i=first;i<world.length;i++)world[i].y+=offset;
+ return ground;
+}
+function parkRampProfile(r,along,side){
+ const rise=along<r.length?along*r.slope:(r.length+PALWAL_PARK.rampRunout-along)*r.rise/PALWAL_PARK.rampRunout;
+ const flank=(r.width/2+PALWAL_PARK.rampFlank-Math.abs(side))*r.rise/PALWAL_PARK.rampFlank;
+ return Math.max(0,Math.min(rise,flank));
+}
+function buildParkRamp(r){
+ r.slope=Math.tan(radians(r.angle));r.rise=r.slope*r.length;
+ const {vertices,faces,tints}=parkRampMesh,half=r.width/2,outer=half+PALWAL_PARK.rampFlank,end=r.length+PALWAL_PARK.rampRunout;
+ function panel(left,right,start,finish,reverse=false,tint=1){
+  const i=vertices.length;
+  vertices.push([left,parkRampProfile(r,start,left),start],[left,parkRampProfile(r,finish,left),finish],
+   [right,parkRampProfile(r,finish,right),finish],[right,parkRampProfile(r,start,right),start]);
+  if(reverse)faces.push([i,i+1,i+3],[i+1,i+2,i+3]);
+  else faces.push([i,i+1,i+2],[i,i+2,i+3]);
+  tints.push(tint,tint);
+ }
+ for(const [start,finish] of [[0,r.length],[r.length,end]]){
+  const count=Math.ceil((finish-start)/PALWAL_PARK.boardWidth);
+  for(let i=0;i<count;i++)panel(-half,half,mix(start,finish,i/count),mix(start,finish,(i+1)/count),false,i%PALWAL_PARK.boardTints.length);
+ }
+ panel(-outer,-half,0,r.length);panel(-outer,-half,r.length,end,true);
+ panel(half,outer,0,r.length,true);panel(half,outer,r.length,end);
+ const first=world.length;
+ const surface=part('parkRamp','#a5744b',r.x,r.y||0,r.z,1,1,1,0,r.yaw);
+ surface.parkRampReach=Math.hypot(end,outer);
+ r.y=snapParkProp('Ramp',first,r.x,r.z);
+}
 for(const r of COLONY.ramps){
  r.yaw=r.yaw||0;r.sin=Math.sin(r.yaw);r.cos=Math.cos(r.yaw);
+ if(r.park){buildParkRamp(r);continue;}
  const first=world.length;
  if(r.quarter){
   const segs=8,hMax=r.length*Math.tan(radians(r.angle))*.62;
@@ -1667,7 +1727,7 @@ group=world;
 // Moving models share the same primitive descriptions in both renderers.
 const sceneryCells=new Map();
 const OPEN_WORLD={
- park:{x:-105,z:125,w:54,d:46},
+ park:PALWAL_PARK,
  field:{x:150,z:465,w:64,d:54},
  lots:[[-85,380,26,22],[90,150,24,20],[195,300,26,24],[-315,235,28,22],[355,145,26,22],[-110,520,24,20],[85,340,22,18],[360,460,26,24]],
  trees:[]
@@ -1688,12 +1748,12 @@ function populateOpenWorld(){
  let s=(WORLD.seed+77)>>>0;
  const rand=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
  const prev=group;group=world;
- const addTree=(x,z,idx)=>{
+ const addTree=(x,z,idx,park=false)=>{
   const sc=.85+(idx%4)*.11,skip=idx%3!==0;
   const trunk=cyl('#735f4a',x,1.7*sc,z,.3*sc,3.4*sc,.32*sc);trunk.skipTv=skip;
   const col=['#526b40','#6d8247','#637c41','#7c9154'][idx%4];
   const crown=leaf(col,x,3.8*sc,z,2.8*sc,2.4*sc,2.8*sc,0,idx*.9);crown.skipTv=skip;
-  OPEN_WORLD.trees.push([x,z,0]);
+  const tree=[x,z,0];if(park)tree.push(true);OPEN_WORLD.trees.push(tree);
  };
  const addBush=(x,z,idx)=>{
   const sc=.7+rand()*.65;
@@ -1703,15 +1763,31 @@ function populateOpenWorld(){
  // 1. Palwal Park
  const pk=OPEN_WORLD.park;
  if(spotClear(pk.x,pk.z,2)){
-  box('#78944f',pk.x,.012,pk.z,pk.w,0.018,pk.d);
-  box('#cbbb9f',pk.x,.018,pk.z,pk.w-4,.016,3.4);
-  box('#cbbb9f',pk.x,.018,pk.z,3.4,.016,pk.d-4);
+  parkBuilt=FEATURES.parkTerrainFixes;
+  if(parkBuilt){
+   const layer=(color,top,w,d)=>{const p=box(color,pk.x,top-pk.layerDepth/2,pk.z,w,pk.layerDepth,d);p.parkGround=true;};
+   layer('#78944f',pk.grassY,pk.w,pk.d);
+   layer('#cbbb9f',pk.pathY,pk.w-4,pk.pathWidth);
+   layer('#cbbb9f',pk.crossPathY,pk.pathWidth,pk.d-4);
+  }else{
+   box('#78944f',pk.x,.012,pk.z,pk.w,.018,pk.d);
+   box('#cbbb9f',pk.x,.018,pk.z,pk.w-4,.016,3.4);
+   box('#cbbb9f',pk.x,.018,pk.z,3.4,.016,pk.d-4);
+  }
   // Park gazebo
-  for(const sx of [-2.4,2.4])for(const sz of [-2.4,2.4])cyl('#d8ccb8',pk.x+sx,1.45,pk.z+sz,.18,2.9,.18);
-  part('roof','#a65341',pk.x,3.45,pk.z,6.2,1.5,6.2);
+  for(const sx of [-2.4,2.4])for(const sz of [-2.4,2.4]){
+   const first=world.length,post=cyl('#d8ccb8',pk.x+sx,1.45,pk.z+sz,.18,2.9,.18);
+   if(parkBuilt){snapParkProp('Gazebo post',first,post.x,post.z);parkSolids.push(post);}
+  }
+  part('roof','#a65341',pk.x,3.45+(parkBuilt?parkGroundY(pk.x+2.4,pk.z+2.4):0),pk.z,6.2,1.5,6.2);
   // Park benches
   for(const [bx,bz] of [[-11,-7],[11,-7],[-11,7],[11,7]]){
-   const b=box('#7c5a3f',pk.x+bx,.42,pk.z+bz,2.1,.18,.65);b.skipTv=true;
+   const first=world.length,x=pk.x+bx,z=pk.z+bz,b=box('#7c5a3f',x,.42,z,2.1,.18,.65);
+   if(parkBuilt){
+    for(const side of [-1,1])box('#5d4737',x+side*.76,.17,z,.16,.34,.55);
+    snapParkProp('Bench',first,x,z,b.y-b.h/2);
+    parkSolids.push(b);
+   }else b.skipTv=true;
   }
   // Low park perimeter walls with wide 12m openings
   for(const side of [-1,1]){
@@ -1719,13 +1795,24 @@ function populateOpenWorld(){
    for(const end of [-1,1]){
     L.boundary.push({x:pk.x+end*(6+segW/2),z:pk.z+side*pk.d/2,length:segW,height:1.05,color:'#b9ae9c',network:true,angle:Math.PI/2,y:0});
     L.boundary.push({x:pk.x+side*pk.w/2,z:pk.z+end*(6+segD/2),length:segD,height:1.05,color:'#b9ae9c',network:true,angle:0,y:0});
-    box('#b9ae9c',pk.x+end*(6+segW/2),.52,pk.z+side*pk.d/2,segW,1.05,.28);
-    box('#b9ae9c',pk.x+side*pk.w/2,.52,pk.z+end*(6+segD/2),.28,1.05,segD);
+    const first=world.length,a=box('#b9ae9c',pk.x+end*(6+segW/2),.52,pk.z+side*pk.d/2,segW,1.05,.28);
+    if(parkBuilt)L.boundary[L.boundary.length-2].y=snapParkProp('Perimeter wall',first,a.x,a.z);
+    const second=world.length,b=box('#b9ae9c',pk.x+side*pk.w/2,.52,pk.z+end*(6+segD/2),.28,1.05,segD);
+    if(parkBuilt)L.boundary[L.boundary.length-1].y=snapParkProp('Perimeter wall',second,b.x,b.z);
    }
   }
   for(let i=0;i<8;i++){
    const a=i*TAU/8,tx=pk.x+Math.cos(a)*(pk.w*.36),tz=pk.z+Math.sin(a)*(pk.d*.36);
-   addTree(tx,tz,i);addBush(tx+2.2,tz-1.5,i);
+   const first=world.length;
+   addTree(tx,tz,i,parkBuilt);
+   if(parkBuilt){
+    snapParkProp('Tree',first,tx,tz);
+    world[first].skipTv=world[first+1].skipTv=false;
+    parkSolids.push(world[first]);
+   }
+   const bush=world.length;
+   addBush(tx+2.2,tz-1.5,i);
+   if(parkBuilt)snapParkProp('Bush',bush,tx+2.2,tz-1.5);
   }
  }
  // 2. Small Play Field
@@ -1831,7 +1918,9 @@ if(FEATURES.uniqueJumps){
   const [sx,sz]=j.start;
   for(const side of [-1.7,1.7]){
    const cx=sx+Math.cos(yaw)*side,cz=sz-Math.sin(yaw)*side;
+   const first=world.length;
    cone('#f09d38',cx,roadHeight(cx,cz)+.36,cz,.34,.72,.34);
+   if(j.ramp?.park&&parkBuilt)snapParkProp('Ramp marker',first,cx,cz);
   }
  }
 }
@@ -2043,7 +2132,7 @@ if(FEATURES.vehicles){
  const makeWorldVehicle=(id,typeId,x,z,heading,color,occupied)=>{
   const spec=VEHICLES.types[typeId]||VEHICLES.types.motorcycle;
   const a=actor('parked_'+typeId);a.vehicleId=id;a.vehicleType=typeId;a.spec=spec;
-  a.baseColor=color||PERSONAL.bike;a.x=x;a.z=z;a.y=roadHeight(x,z);a.yaw=-heading;a.heading=heading;
+  a.baseColor=color||PERSONAL.bike;a.x=x;a.z=z;a.y=parkedVehicleGround(x,z);a.yaw=-heading;a.heading=heading;
   a.occupied=occupied;a.visible=!occupied;a.fuel=100;a.hp=100;a.pivot=0;
   group=a.parts;addVehicleModelParts(typeId,a.baseColor);
   for(const p of a.parts)if(p.paintSlot==='paint')p.color=a.baseColor;
@@ -2623,7 +2712,7 @@ function setPlayerVehicle(s,targetV,slot=1,leaveOldParked=true){
  const prevV=s.activeVehicle;
  if(prevV&&prevV!==targetV){
   if(leaveOldParked){
-   prevV.occupied=0;prevV.x=s.x;prevV.z=s.z;prevV.y=roadHeight(s.x,s.z);
+   prevV.occupied=0;prevV.x=s.x;prevV.z=s.z;prevV.y=parkedVehicleGround(s.x,s.z);
    prevV.heading=s.heading;prevV.yaw=-s.heading;prevV.fuel=s.fuel??100;prevV.hp=s.hp??100;
    prevV.visible=true;
   }else{
@@ -2788,7 +2877,7 @@ function reset(targetGameMode='freeRoam',loadedSave=null){
  if(FEATURES.vehicles){
   VEHICLES.spawns.forEach(([typeId,x,z,h,col],i)=>{
    const v=worldVehicles[i+2];if(!v)return;
-   v.x=x;v.z=z;v.y=roadHeight(x,z);v.heading=h;v.yaw=-h;v.baseColor=col;v.occupied=0;v.visible=true;v.fuel=100;v.lowFuelWarned=false;v.hp=100;
+   v.x=x;v.z=z;v.y=parkedVehicleGround(x,z);v.heading=h;v.yaw=-h;v.baseColor=col;v.occupied=0;v.visible=true;v.fuel=100;v.lowFuelWarned=false;v.hp=100;
   });
   if(worldVehicles[0]){worldVehicles[0].occupied=1;worldVehicles[0].visible=false;worldVehicles[0].fuel=100;worldVehicles[0].lowFuelWarned=false;worldVehicles[0].baseColor=byId('paint')?.value||PERSONAL.bike;setPlayerVehicle(p1,worldVehicles[0],1,false);}
   if(worldVehicles[1]){worldVehicles[1].occupied=2;worldVehicles[1].visible=false;worldVehicles[1].fuel=100;worldVehicles[1].lowFuelWarned=false;worldVehicles[1].baseColor=PHONE_CONTROLLER.p2Color;setPlayerVehicle(p2,worldVehicles[1],2,false);}
@@ -2899,7 +2988,7 @@ function follow(t,p2T=t){
  if(walking){
   const dx=Math.sin(walkYaw),dz=-Math.cos(walkYaw);
   c.x=mix(c.x,walkX-dx*WALK.camBack,t);c.z=mix(c.z,walkZ-dz*WALK.camBack,t);
-  const ground=roadHeight(walkX,walkZ);
+  const ground=parkWalkHeight(walkX,walkZ);
   c.y=mix(c.y,ground+WALK.camHeight,t);
   c.tx=mix(c.tx,walkX+dx*WALK.camAhead,t);c.tz=mix(c.tz,walkZ+dz*WALK.camAhead,t);c.ty=mix(c.ty,ground+1.28,t);
   keepCameraClear(c,walkX,ground+1.35,walkZ);
@@ -2991,7 +3080,18 @@ function buildWebGL(){
  // A four-sided hip roof with a short ridge.
  const verts=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[0,.5,-.26],[0,.5,.26]];
  const roof=new T.BufferGeometry();roof.setAttribute('position',new T.Float32BufferAttribute([0,4,1,1,4,5,1,5,2,2,5,3,3,5,4,3,4,0].flatMap(i=>verts[i]),3));roof.computeVertexNormals();geom.roof=roof;
+ if(parkBuilt&&parkRampMesh.faces.length){
+  const ramp=new T.BufferGeometry();
+  ramp.setAttribute('position',new T.Float32BufferAttribute(parkRampMesh.faces.flatMap(face=>face.flatMap(i=>parkRampMesh.vertices[i])),3));
+  const palette=PALWAL_PARK.boardTints.map(tint=>new T.Color(tint)),colors=[];
+  for(const tint of parkRampMesh.tints){
+   const {r,g,b}=palette[tint];colors.push(r,g,b,r,g,b,r,g,b);
+  }
+  ramp.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  ramp.computeVertexNormals();geom.parkRamp=ramp;
+ }
  const mat=new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide});
+ const parkRampMaterial=parkBuilt?new T.MeshLambertMaterial({flatShading:true,vertexColors:true,side:T.DoubleSide}):null;
  const tvGeom={...geom,cyl:new T.CylinderGeometry(.5,.5,1,8),cone:new T.ConeGeometry(.5,1,5)};
  const scenery=new T.Group();scene.add(scenery);
  const loader=new T.TextureLoader(textureManager),photos=new Map(),surfaces=new Map();
@@ -3063,7 +3163,7 @@ function buildWebGL(){
  }
  function buildInstances(cell,items){
   const first=items[0],geometry=first.surface?plane:(tv.enabled?tvGeom:geom)[first.shape];
-  const material=first.surface?photoMaterial(first,tv.enabled):first.lit?glow:mat;
+  const material=first.shape==='parkRamp'?parkRampMaterial:first.surface?photoMaterial(first,tv.enabled):first.lit?glow:mat;
   if(!geometry.boundingBox)geometry.computeBoundingBox();
   const mesh=new T.InstancedMesh(geometry,material,items.length),bounds=new T.Box3();
   for(let i=0;i<items.length;i++){
@@ -3074,7 +3174,7 @@ function buildWebGL(){
   addCellMesh(cell,mesh,bounds,!tv.enabled&&(!first.surface||first.surface==='foliage'));
   cell.owned.push(mesh);
  }
- function mergeScenery(cell,items){
+ function mergeScenery(cell,items,castsShadow=true){
   const positions=[],normals=[],colors=[],bounds=new T.Box3();
   for(const p of items){
    const g=(tv.enabled?tvGeom:geom)[p.shape],position=g.attributes.position,vertexNormal=g.attributes.normal;
@@ -3092,7 +3192,7 @@ function buildWebGL(){
   geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geometry.computeBoundingSphere();
-  addCellMesh(cell,new T.Mesh(geometry,mergedMaterial),bounds,!tv.enabled);
+  addCellMesh(cell,new T.Mesh(geometry,mergedMaterial),bounds,!tv.enabled&&castsShadow);
   cell.owned.push(geometry);
  }
  function loadCell(key){
@@ -3100,15 +3200,17 @@ function buildWebGL(){
   if(!faces&&!props)return null;
   const cell={root:new T.Group(),bounds:new T.Box3(),parts:[],owned:[],stamp:0};
   if(faces)buildPaving(cell,faces);
-  const batches=new Map(),merged=[];
+  const batches=new Map(),merged=[],parkGround=[];
   for(const p of props||emptyCell){
    if(tv.enabled&&(p.skipTv||(p.wire&&p.wire%tvDetailStride!==0)))continue;
    if(p.label){buildSign(cell,p);continue;}
+   if(p.parkGround){parkGround.push(p);continue;}
    if(!p.surface&&!p.lit&&!p.parkedCar&&(p.shape==='box'||p.shape==='roof')){merged.push(p);continue;}
    const key=p.surface?(tv.enabled&&p.houseSurface?'white':p.surface):p.lit?'lit/'+p.shape:p.shape;
    addToCell(batches,key,p);
   }
   if(merged.length)mergeScenery(cell,merged);
+  if(parkGround.length)mergeScenery(cell,parkGround,false);
   for(const items of batches.values())buildInstances(cell,items);
   scenery.add(cell.root);activeCells.set(key,cell);return cell;
  }
@@ -3550,9 +3652,11 @@ function buildWebGL(){
  function showTag(tag,visible,scale){
   tag.sprite.visible=visible;if(visible)tag.sprite.scale.set(100*scale,25*scale,1);
  }
+ let parkShadows=false;
  function renderCamera(cam,pose,fov,x,width,riderX,riderZ,slot,twoP){
   const aspect=width/viewH;
-  if(cam.aspect!==aspect||cam.fov!==fov){cam.aspect=aspect;cam.fov=fov;cam.updateProjectionMatrix();}
+  const inPark=parkBuilt&&inPalwalPark(riderX,riderZ),near=inPark?PALWAL_PARK.near:.1;
+  if(cam.aspect!==aspect||cam.fov!==fov||cam.near!==near){cam.aspect=aspect;cam.fov=fov;cam.near=near;cam.updateProjectionMatrix();}
   cam.position.set(pose.x,pose.y,pose.z);cam.lookAt(pose.tx,pose.ty,pose.tz);cam.rotateZ(pose.roll||0);
   const tagScale=(2*Math.tan(radians(fov)/2))/cssH;
   const gap=Math.hypot(posX-p2.x,posZ-p2.z,stunt.height-p2.stunt.height);
@@ -3579,6 +3683,16 @@ function buildWebGL(){
    a.root.visible=a.visible&&Math.hypot(a.x-riderX,a.z-riderZ)<range+8;
   }
   renderer.setViewport(x,0,width,viewH);renderer.setScissor(x,0,width,viewH);
+  const useParkShadows=inPark&&sun.castShadow;
+  if(parkShadows!==useParkShadows){
+   parkShadows=useParkShadows;
+   const span=parkShadows?PALWAL_PARK.shadowSpan:42,shadowCam=sun.shadow.camera;
+   shadowCam.left=shadowCam.bottom=-span;shadowCam.right=shadowCam.top=span;
+   shadowCam.far=parkShadows?PALWAL_PARK.shadowFar:155;
+   shadowCam.updateProjectionMatrix();
+   sun.shadow.bias=parkShadows?PALWAL_PARK.shadowBias:-.0005;
+   sun.shadow.normalBias=parkShadows?PALWAL_PARK.shadowNormalBias:.025;
+  }
   sun.position.set(riderX-34,54,riderZ+22);sun.target.position.set(riderX,0,riderZ-12);
   renderer.render(scene,cam);
   tv.calls+=renderer.info.render.calls;tv.triangles+=renderer.info.render.triangles;
@@ -3681,6 +3795,7 @@ function buildCanvas(){
  if(FEATURES.loadingScreen)byId('loadingScreen').hidden=false;
  const canvas=document.createElement('canvas');canvas.id='fallback';byId('view').replaceWith(canvas);
  const ctx=canvas.getContext('2d'),cache=new Map();
+ if(parkBuilt)cache.set('parkRamp',{v:parkRampMesh.vertices,faces:parkRampMesh.faces});
  const patterns=new Map(),images=new Map();
  for(const [key,[url]] of Object.entries(crops)){
   if(!images.has(url)){
@@ -3797,7 +3912,7 @@ function buildCanvas(){
    });
    const pts=verts.map(cameraPoint);
    if(pts.every(q=>q[2]<.13))return;
-   const layer=!a&&!ismoving&&p.y<.12?p.y:2;
+   const layer=!a&&!ismoving&&p.y<.12&&!p.parkRampReach?p.y:2;
    if(p.label){face([pts[4],pts[5],pts[6],pts[7]],'#384e44',layer,p.label);return;}
    const color=a===p2Actor&&p.paintSlot==='paint'?raceColor(2):p.color;
    const base=parseInt(color.slice(1),16),hex=p.lit?blendColor(base,0xffcf82,light[6]):base,fog=clamp((pts[0][2]-(22-fogAmount*14))/(270-fogAmount*210),0,.88);
@@ -3829,7 +3944,7 @@ function buildCanvas(){
    for(let cz=Math.floor((c.z-roadRange)/cellSize);cz<=Math.floor((c.z+roadRange)/cellSize);cz++)
     for(const p of sceneryCells.get(cellKey(cx,cz))||emptyCell){
      if(tv.enabled&&(p.wire||p.skipTv))continue;
-     if(Math.hypot(p.x-c.x,p.z-c.z)>roadRange||(p.x-c.x)*sx+(p.z-c.z)*sz < -Math.max(p.w,p.d))continue;
+     if(Math.hypot(p.x-c.x,p.z-c.z)>roadRange||(p.x-c.x)*sx+(p.z-c.z)*sz < -(p.parkRampReach||Math.max(p.w,p.d)))continue;
      draw(p,false);
     }
   function shadow(x,z,rx,rz){
@@ -4905,7 +5020,7 @@ function poolLimit(pool){
 function leaveCurrentVehicleParked(){
  if(FEATURES.vehicles&&p1.activeVehicle){
   const v=p1.activeVehicle;
-  v.occupied=0;v.x=posX;v.z=posZ;v.y=roadHeight(posX,posZ);v.heading=heading;v.yaw=-heading;
+ v.occupied=0;v.x=posX;v.z=posZ;v.y=parkedVehicleGround(posX,posZ);v.heading=heading;v.yaw=-heading;
   v.fuel=p1.fuel;v.hp=p1.hp;v.visible=true;
  }
 }
@@ -4930,7 +5045,7 @@ function handleVehicleToggle(slot=1){
   p2.x=near.x;p2.z=near.z;p2.heading=near.heading||0;p2.velocity=0;
   const prevV=p2.activeVehicle;
   if(prevV&&prevV!==near){
-   prevV.occupied=0;prevV.x=oldX;prevV.z=oldZ;prevV.y=roadHeight(oldX,oldZ);
+   prevV.occupied=0;prevV.x=oldX;prevV.z=oldZ;prevV.y=parkedVehicleGround(oldX,oldZ);
    prevV.heading=oldH;prevV.yaw=-oldH;prevV.visible=true;
   }
   setPlayerVehicle(p2,near,2,false);
@@ -4974,7 +5089,7 @@ function toggleWalk(){
   if(legalWalk(posX-dx,posZ-dz)){walkX-=dx;walkZ-=dz;}
   else if(legalWalk(posX+dx,posZ+dz)){walkX+=dx;walkZ+=dz;}
   walkYaw=heading;walkPhase=0;
-  walkerPlayer.x=walkX;walkerPlayer.y=roadHeight(walkX,walkZ);walkerPlayer.z=walkZ;walkerPlayer.yaw=-walkYaw;
+  walkerPlayer.x=walkX;walkerPlayer.y=parkWalkHeight(walkX,walkZ);walkerPlayer.z=walkZ;walkerPlayer.yaw=-walkYaw;
   setWalkVisuals();showToast(tr('Walking — press {0} near vehicle to ride',currentKey('KeyE')));
  }else{
   if(FEATURES.vehicles){
@@ -5484,7 +5599,11 @@ function rebuildObstacleGrid(){
  for(const p of L.cars)indexObstacle(p.x,p.z,carWidth,carLength,p.angle,p.y||0,(p.y||0)+1.7,'car');
  for(const p of L.boundary)indexObstacle(p.x+(p.network?0:.08),p.z,p.network?.26:.16,p.length,p.angle,p.y||0,(p.y||0)+p.height,'wall');
  for(const [x,z,y=0] of L.trees)indexObstacle(x,z,0,0,0,y,y+3.6,'tree',.42);
- for(const [x,z,y=0] of OPEN_WORLD.trees)indexObstacle(x,z,0,0,0,y,y+3.6,'tree',.42);
+ for(const [x,z,y=0,parkTree] of OPEN_WORLD.trees)if(!parkTree)indexObstacle(x,z,0,0,0,y,y+3.6,'tree',.42);
+ if(parkBuilt)for(const prop of parkSolids){
+  const ground=parkGroundY(prop.x,prop.z),radius=prop.shape==='cyl'?Math.max(prop.w,prop.d)/2:0;
+  indexObstacle(prop.x,prop.z,prop.w,prop.d,prop.ry,ground,prop.y+prop.h/2,'parkProp',radius);
+ }
  for(const [x,z,y=0] of L.poles)indexObstacle(x,z,0,0,0,y,y+6.5,'pole',.18);
  if(FEATURES.signs)for(const sign of PERSONAL.signs){
   if(sign.arch)for(const side of [-1,1])indexObstacle(side*(LANE_HALF-.05),sign.z,0,0,0,0,sign.y,'gate',.14);
@@ -5688,10 +5807,13 @@ function airTurnFor(s,axis,direction,dt,positive,negative){
  return delta;
 }
 function rampDistance(r,x,z){return ((x-r.x)*r.sin+(z-r.z)*r.cos)*r.direction;}
+function rampSide(r,x,z){return (x-r.x)*r.cos-(z-r.z)*r.sin;}
 function rampAt(x,z){
  for(const r of COLONY.ramps){
   const along=rampDistance(r,x,z);
-  if(along>=0&&along<=r.length&&Math.abs((x-r.x)*r.cos-(z-r.z)*r.sin)<=r.width/2)return r;
+  if(r.park){
+   if(parkBuilt&&along>=0&&along<=r.length+PALWAL_PARK.rampRunout&&Math.abs(rampSide(r,x,z))<=r.width/2+PALWAL_PARK.rampFlank)return r;
+  }else if(along>=0&&along<=r.length&&Math.abs(rampSide(r,x,z))<=r.width/2)return r;
  }
 }
 function rampHeight(r,distance){
@@ -5699,6 +5821,16 @@ function rampHeight(r,distance){
  const rise=Math.tan(radians(r.angle));
  if(r.quarter){const u=clamp(distance/r.length,0,1);return r.length*rise*.62*u*u;}
  return distance*rise;
+}
+function rampHeightAt(r,x,z){
+ const along=rampDistance(r,x,z);
+ return r.park?parkRampProfile(r,along,rampSide(r,x,z)):rampHeight(r,along);
+}
+function parkWalkHeight(x,z){
+ const ground=roadHeight(x,z);
+ if(!parkBuilt||!inPalwalPark(x,z))return ground;
+ const ramp=rampAt(x,z);
+ return ramp?.park?ground+rampHeightAt(ramp,x,z):ground;
 }
 function groundPitch(s){
  if(!FEATURES.slopes)return 0;
@@ -5835,7 +5967,7 @@ function steppedAirFor(s,inp,dt,slot=1){
  s.x+=Math.sin(s.heading)*s.velocity*dt;s.z-=Math.cos(s.heading)*s.velocity*dt;
  resolveBikeObstacles(s,angle,s.heading,roadHeight(s.x,s.z)+s.stunt.height,dt);
  s.stunt.height+=s.stunt.vy*dt-cfg.gravity*dt*dt/2;s.stunt.vy-=cfg.gravity*dt;
- const r=rampAt(s.x,s.z),floor=r?rampHeight(r,rampDistance(r,s.x,s.z)):0;
+ const r=rampAt(s.x,s.z),floor=r?rampHeightAt(r,s.x,s.z):0;
  const wheelBottom=s.stunt.height+pivotY+(.42-pivotY)*Math.cos(s.stunt.pitch)*Math.cos(s.stunt.roll)
   -.87*Math.abs(Math.sin(s.stunt.pitch))-.42;
  if(s.stunt.vy>0||wheelBottom>floor)return;
@@ -5865,15 +5997,21 @@ function steppedAirFor(s,inp,dt,slot=1){
  }
  s.jumpTrack=null;
 }
-function groundStuntFor(s,inp,dt){
+function groundStuntFor(s,inp,dt,fromX,fromZ){
  let r=rampAt(s.x,s.z),previous=s.stunt.ramp;
- let height=r?rampHeight(r,rampDistance(r,s.x,s.z)):0;
- if(r&&!previous&&height>.35&&s.stunt.height+.35<height){
+ let height=r?rampHeightAt(r,s.x,s.z):0;
+ if(r?.park&&previous===r&&rampDistance(r,fromX,fromZ)<r.length&&rampDistance(r,s.x,s.z)>=r.length&&Math.abs(rampSide(r,s.x,s.z))<=r.width/2){
+  const forward=-Math.cos(s.heading+r.yaw)*s.velocity*r.direction;
+  if(forward>=cfg.minRampSpeed){
+   s.stunt.height=r.rise;launchFor(s,forward*Math.sin(radians(r.angle)),inp);return;
+  }
+ }
+ if(r&&!r.park&&!previous&&height>.35&&s.stunt.height+.35<height){
   // Approached tall side/back of ramp from ground: bounce back gently instead of snapping up
   const dx=s.x-r.x,dz=s.z-r.z,d=Math.hypot(dx,dz)||1;
   s.x+=dx/d*.22;s.z+=dz/d*.22;s.velocity*=.85;r=null;height=0;
  }
- if(previous&&previous!==r){
+ if(previous&&!previous.park&&previous!==r){
   const forward=-Math.cos(s.heading+previous.yaw)*s.velocity*previous.direction;
   const overLip=rampDistance(previous,s.x,s.z)>=previous.length;
   if(overLip&&forward>=cfg.minRampSpeed){
@@ -5901,7 +6039,11 @@ function groundStuntFor(s,inp,dt){
  const wheelie=vSpec.canWheelie&&fast&&inp.gas&&!inp.brake&&inp.wheelie;
  const stoppie=vSpec.canWheelie&&fast&&inp.brake&&inp.stoppie;
  const balance=wheelie?cfg.wheelieAngle:stoppie?-cfg.stoppieAngle:0;
- const slope=groundPitch(s)+(r?Math.atan(-Math.cos(s.heading+r.yaw)*r.direction*Math.tan(radians(r.angle))):0);
+ let slope=groundPitch(s);
+ if(r?.park){
+  const probe=PALWAL_PARK.rampPitchProbe,dx=Math.sin(s.heading)*probe,dz=-Math.cos(s.heading)*probe;
+  slope+=Math.atan2(rampHeightAt(r,s.x+dx,s.z+dz)-rampHeightAt(r,s.x-dx,s.z-dz),2*probe);
+ }else if(r)slope+=Math.atan(-Math.cos(s.heading+r.yaw)*r.direction*Math.tan(radians(r.angle)));
  s.stunt.pitch=mix(s.stunt.pitch,slope+radians(balance),1-Math.exp(-cfg.balanceResponse*dt));
  if(balance){
   s.stunt.pending+=cfg.balancePointsPerSecond*dt;s.stunt.tricks.set(wheelie?'WHEELIE':'STOPPIE',1);
@@ -6180,7 +6322,7 @@ function moveWalker(dt,clockRate){
   else if(p.joint==='spine')y=1.25+bob;
   Object.assign(p,{x,y,z,rx:pitch,ry:p.isHead?-turn*.48:p.joint==='chest'?-turn*.21:0,rz:0});
  }
- walkerPlayer.x=walkX;walkerPlayer.y=roadHeight(walkX,walkZ);walkerPlayer.z=walkZ;walkerPlayer.yaw=-walkYaw;
+ walkerPlayer.x=walkX;walkerPlayer.y=parkWalkHeight(walkX,walkZ);walkerPlayer.z=walkZ;walkerPlayer.yaw=-walkYaw;
  updateExtras(dt);
 }
 const reducedDriftMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -6341,7 +6483,7 @@ function moveBikeFor(s,inp,dt,clockRate,slot=1){
    st.trailWait=(st.trailWait||0)-dt;
    if(st.trailWait<=0){if(smoke.length)emitTrail(smoke,smokeCursor++,DRIFT.smokeLife,s);if(marks.length)emitTrail(marks,markCursor++,FX.skidLife,s);st.trailWait=DRIFT.smokeInterval;}
   }
-  groundStuntFor(s,inp,dt);
+   groundStuntFor(s,inp,dt,previousX,previousZ);
   if(FEATURES.autoRight){
    const flipLim=radians(WORLD.flipAngleDeg);
    const wp=Math.abs(Math.atan2(Math.sin(st.pitch),Math.cos(st.pitch))),wr=Math.abs(Math.atan2(Math.sin(st.roll),Math.cos(st.roll)));
@@ -6564,7 +6706,7 @@ function updateMinimap(px,pz,pyaw,twoP){
 let osmLoaded=false;
 function applyOsmWorld(osm){
  if(!osm||!Array.isArray(osm.roads)||!osm.roads.length)return false;
- osmLoaded=true;
+ osmLoaded=true;parkBuilt=false;
  cellSize=MAP_SOURCE.cellSize;
  roadIndex.clear();patchIndex.clear();roadFaces.clear();junctionPatches.length=0;
  networkRoads.clear();junctionByPosition.clear();
@@ -6655,6 +6797,10 @@ function applyOsmWorld(osm){
  return true;
 }
 function bootRenderBackend(){
+ if(parkBuilt)for(const warning of parkGroundWarnings){
+  debugEntries.push({text:'[Warning] Palwal Park: '+warning,count:1});
+  console.warn('[Palwal Park]',warning);
+ }
  poseRider({...p2,pose:null},bike,idlePlayerInput,0,1);poseRider(p2,p2Actor.parts,idlePlayerInput,0,2);
  if(opponentActor)poseRider({...p2,pose:null},opponentActor.parts,idlePlayerInput,0,2);
  try{buildWebGL();}catch(error){
